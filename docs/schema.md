@@ -62,6 +62,20 @@ numbers, which StatCrew writes inconsistently on those plays. 6529845: "pass
 complete for loss of 1 yard to the MUHL31, Dinardo for 18 yards to the
 MUHL13" from the MUHL30 is `yards_gained = 17`.
 
+**A foul by the offense during the play.** When the offense fouls during a
+run, catch or sack and the foul is enforced where it happened, the play
+counts only up to that spot (NCAA statistics rules). "Matthews rush middle
+for 63 yards gain (40) to the MCD02, PENALTY SAL Illegal Block in Back 10
+yards from MCD25 to MCD35" is `yards_gained = 40`, not 63: the block came 40
+yards downfield. Many StatCrew files print that number in parentheses; it is
+used when printed (it can be negative for a foul behind the line: "for 17
+yards gain (-2)"). Otherwise it is read from the snap to the penalty's
+"from" spot, when that spot is past the snap and not beyond the end of the
+play. A foul enforced from the snap with no number printed leaves the yards
+as they are (the file doesn't say where behind the line it was), as does a
+file that prints no "from" spot ("10 yards to the CMU42"). The full run is
+in `play_text`.
+
 **Kick details.** The 5 kick yardage columns (`yds_kickoff`,
 `yds_kickoff_return`, `yds_punted`, `yds_punt_return`, `yds_fg`) are read
 from the play text before any `PENALTY` clause, like `yards_gained`. Return
@@ -72,6 +86,18 @@ out of bounds, fair catch, onside, downed) has no column; it is in
 **Penalty sign.** `penalty_yards_signed` is from `pos_team`'s view: positive
 means the defense was flagged, negative means the offense was. Only accepted
 infractions count. Two accepted ones are summed; offsetting penalties are 0.
+
+**Both teams' fouls on one play.** StatCrew sometimes prints two teams'
+fouls with one yardage, the two added up: "PENALTY CUA Holding F&M UNS:
+Unsportsmanlike Conduct 25 yards from CUA31 to CUA36" is Catholic's 10 and
+F&M's 15. `penalized_team` then names both ("Catholic; Franklin &
+Marshall") and `penalty_yards_signed` is the ball's move between the two
+spots, from `pos_team`'s view (+5 for Catholic). The same holds when
+offsetting fouls come with one that is enforced ("CNU Holding ... CNU UNS
+offsetting GC UNS offsetting 25 yards from GC41 to CNU34" is -25 for CNU).
+How the yards split between the teams isn't printed, so it isn't recorded.
+One row is one play, so a row's fouls aren't counted separately; they are
+all in `penalty_play_text`.
 
 **No-play gating.** `penalty_no_play` is TRUE when the text says "NO PLAY" or
 the row is a dead-ball penalty with no snap. StatCrew still prints the wiped-out
@@ -259,7 +285,7 @@ clock and seconds columns are NA in periods 5+.
 | 32 | `Goal_To_Go` | logical | The line to gain is the goal line. | NA wherever `down` is NA. | Literal "and Goal", or `distance == yards_to_goal`. |
 | 33 | `play_type` | character | What happened. Snaps: `rush`, `pass_complete`, `pass_incomplete`, `pass_intercepted`, `sack`, `kneel`, `punt_no_return`, `punt_with_return`, `punt_blocked`, `field_goal_good`, `field_goal_missed`, `field_goal_blocked`, `safety` (a row reading only "TEAM SAFETY", with no play described). Other rows: `kickoff`, `extra_point`, `two_point`, `penalty_no_play` (dead-ball penalty, no snap). | Never NA. | A snap wiped out by a penalty keeps its call (e.g. `pass_complete`); check `penalty_no_play`. |
 | 34 | `scrimmage_play` | logical | The row has a down: a snap or a dead-ball penalty. | Never NA. | FALSE on kickoffs and tries. |
-| 35 | `yards_gained` | integer | Yards gained on the play itself, penalty yardage excluded. | NA on no-play rows, and on interceptions, punts, field goals, kickoffs, tries (not defined yet). | Filled for `rush`, `pass_complete`, `sack`, `kneel`; 0 for `pass_incomplete`. Net from the snap to the last spot on laterals and recovered fumbles (see conventions). |
+| 35 | `yards_gained` | integer | Yards gained on the play itself, penalty yardage excluded. | NA on no-play rows, and on interceptions, punts, field goals, kickoffs, tries (not defined yet). | Filled for `rush`, `pass_complete`, `sack`, `kneel`; 0 for `pass_incomplete`. Net from the snap to the last spot on laterals and recovered fumbles; only up to the spot of the offense's foul (see conventions). |
 | 36 | `rush` | logical | Designed run: `rush` or `kneel`. | Never NA. | A sack is not a rush here (NCAA counts it as one). |
 | 37 | `pass_attempt` | logical | Pass attempt: complete, incomplete, or intercepted. | Never NA. | Sacks and two-point passes are FALSE. cfbfastR name; cfbfastR's `pass` (not included) also counts sacks. |
 | 38 | `completion` | logical | Completed pass. | Never NA. | |
@@ -286,7 +312,7 @@ clock and seconds columns are NA in periods 5+.
 | 59 | `new_series` | logical | The row is the first snap row of a new series. | Never NA. | Set by a kickoff, a change of possession (or a new overtime possession), the previous play reaching the line to gain, or an accepted penalty awarding a first down (a declined penalty never counts). A dead-ball personal foul between series is in neither; the series starts at the snap after it. See New series. cfbfastR has four `firstD_by_*` cause columns instead. |
 | 60 | `situation_suspect` | logical | ncaa.com's `down`, `distance` or spot on this snap contradict the plays in the file (a new series printed as 2nd down, a 1st down with the wrong distance, a distance of 0 or less, a 1st down nothing explains, a spot jump of 3+ yards). TRUE from that snap to the end of its series. | Never NA; FALSE on rows without a down. | The printed values are kept; this says not to trust them. FALSE doesn't prove they're right. See Suspect situations. d3ballR only. |
 | 61 | `penalty_flag` | logical | The row mentions a penalty. | Never NA. | |
-| 62 | `penalty_yards_signed` | integer | Net accepted penalty yards, from `pos_team`'s view. | NA with no penalty or when every infraction was declined. | + = defense flagged, − = offense flagged; offsetting = 0. |
+| 62 | `penalty_yards_signed` | integer | Net accepted penalty yards, from `pos_team`'s view. | NA with no penalty or when every infraction was declined. | + = defense flagged, − = offense flagged; offsetting = 0. Both teams' fouls printed with one yardage: the ball's move between the spots (see conventions). |
 | 63 | `penalized_team` | character | Team that committed the penalty. | NA with no penalty. | Both teams joined with `"; "` when offsetting or accepted on both. |
 | 64 | `penalty_no_play` | logical | A penalty nullified the snap, or there was no snap. | Never NA. | See No-play gating. |
 | 65 | `penalty_declined` | logical | Every infraction on the row was declined. | NA when `penalty_flag` is FALSE. | |

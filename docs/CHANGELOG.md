@@ -5,6 +5,42 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## Yards to the spot of the offense's foul; both teams' fouls on one play
+
+Decided by Sam (2026-11-28), after a box-score comparison of the Centennial
+games (53 of 60 box scores; ncaa.com errors on 7) showed rushing totals too
+high. Box scores themselves proved unreliable (interceptions credited to
+the intercepting team in 3 playoff games, punting yards that don't match
+their own average), so both fixes are checked against the play text and the
+next snap, not the box score.
+
+- **`yards_gained` on a play the offense fouled during** now counts only up
+  to the spot of the foul, the NCAA statistics rule: "rush middle for 63
+  yards gain (40) ... Illegal Block in Back 10 yards from MCD25" is 40, not
+  63. The number StatCrew prints in parentheses is used when there is one;
+  otherwise the snap to the penalty's "from" spot. 273 plays change (256
+  runs, 17 catches); on 250 of them the next snap is now exactly where the
+  yards and penalty put the ball (0 before). The other 23 are fouls behind
+  the line, enforced from the snap, with a printed loss ("for 10 yards gain
+  (-1)"): the official yards and the ball's spot don't add up there by
+  rule. Left as they were: 23 plays enforced from the snap with no number
+  printed (the foul's spot isn't in the file), files that print no "from"
+  spot, and one garbled line (6461784, "for 0 yards (6) to the LUT47 ()").
+  `spot_foul_yards()`, after `net_multi_carrier_yards()`.
+- **Both teams' fouls printed with one yardage** ("CUA Holding F&M UNS 25
+  yards from CUA31 to CUA36", 10 + 15) were read as the first team's alone,
+  with the sum as its yards. Now `penalized_team` names both and
+  `penalty_yards_signed` is the ball's move between the spots (+5 for
+  Catholic). Also offsetting fouls with an enforced one (6461810: 0 became
+  -25). 31 rows change; on every one the next snap is at the penalty's "to"
+  spot. `split_infractions()` keeps both infractions (`shared`), and
+  `penalty_spots()` reads the spots.
+- One more `situation_suspect` row (6461802): with the run's 4 yards to the
+  foul instead of 14, the source's "1st and 10" after a net loss of 1 is
+  now seen to contradict the play.
+- `ncaa_direct_request()` can fetch box scores (`/game/{id}/boxscore`),
+  kept for checks; nothing in the build reads them.
+
 ## Package release: three user functions
 
 Decided by Sam (2026-11-27): the first version has the basic functions

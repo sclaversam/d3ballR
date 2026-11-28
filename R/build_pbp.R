@@ -575,6 +575,8 @@ build_pbp <- function(game, index = NULL, season_dates = NULL, conf = NULL) {
   # net yards on multi-carrier plays need the turnover flags; the flags'
   # turnover on downs needs the yards, so they're read again
   kept$yards_gained <- net_multi_carrier_yards(kept, text_team)
+  # a run or catch counts only up to the spot of the offense's foul
+  kept$yards_gained <- spot_foul_yards(kept, text_team)
   kept <- parse_outcome_flags(kept, text_team)
   # a labelled safety on a foul in the end zone counts despite "NO PLAY"
   kept$safety[labelled_safety(kept$play_text)] <- TRUE

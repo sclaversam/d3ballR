@@ -296,8 +296,62 @@ test_that("split_infractions: glued codes, accepted + declined, yard lines with 
   expect_equal(x[[2]]$token, "MC"); expect_equal(x[[2]]$yards, 15L)
   expect_equal(x[[3]]$token, "LU")
   expect_equal(x[[4]]$token, "FITCHBUR"); expect_equal(x[[4]]$yards, 5L)
-  expect_equal(x[[5]]$token, "OBER"); expect_equal(x[[5]]$yards, 20L)
+  # two teams' fouls with one ending: both kept, sharing it
+  expect_equal(x[[5]]$token, c("OBER", "HIRAM")); expect_equal(x[[5]]$shared, c(TRUE, TRUE))
   expect_equal(x[[6]]$status, c("declined", "accepted")); expect_equal(x[[6]]$yards[2], 5L)
+})
+
+test_that("both teams' fouls with one printed ending: both teams, yards from the spots", {
+  tt <- c(CUA = "Catholic", "F&M" = "Franklin & Marshall", CNU = "CNU", GC = "Gettysburg")
+  df <- data.frame(
+    play_text = c(
+      # 6462070: 25 is CUA's 10 + F&M's 15; the ball went CUA31 -> CUA36
+      "Fleming kickoff 34 yards to the CUA31 Mouton return 6 yards to the CUA37 PENALTY CUA Holding (Virsik,Carter) F&M UNS: Unsportsmanlike Conduct (Checchio,Kyle) 25 yards from CUA31 to CUA36.",
+      # 6461810: one CNU foul offsets GC's, two are enforced (next snap 2nd and 26 at CNU34)
+      "Lewis rush right for 0 yards (-25) to the GC41 PENALTY CNU Holding (Roberts,Kellan) CNU UNS: Unsportsmanlike Conduct (Lewis,Xavier) CNU UNS: Unsportsmanlike Conduct offsetting GC UNS: Unsportsmanlike Conduct offsetting 25 yards from GC41 to CNU34.",
+      # plain offsetting fouls, no yards: unchanged
+      "rush for 10 yards PENALTY CUA UNS: Unsportsmanlike Conduct offsetting F&M UNS: Unsportsmanlike Conduct offsetting.",
+      # one team's two fouls with one ending: one infraction, as before
+      "pass incomplete PENALTY CUA Holding CUA UNS: Unsportsmanlike Conduct 25 yards from F&M40 to F&M15."),
+    pos_team = c("Catholic", "CNU", "Catholic", "Franklin & Marshall"),
+    def_pos_team = c("Franklin & Marshall", "Gettysburg", "Franklin & Marshall", "Catholic"))
+  out <- parse_penalties(df, tt)
+  expect_equal(out$penalized_team, c("Catholic; Franklin & Marshall", "CNU; Gettysburg",
+                                     "Catholic; Franklin & Marshall", "Catholic"))
+  expect_equal(out$penalty_yards_signed, c(5L, -25L, 0L, 25L))
+  expect_equal(penalty_spots(c("PENALTY X 15 yards from the 50 to GC35", NA), c("CNU", "CNU"), tt),
+               data.frame(from_ytg = c(50L, NA), to_ytg = c(35L, NA)))
+})
+
+test_that("a run or catch counts only up to the spot of the offense's foul", {
+  tt <- c(SAL = "Salisbury", MCD = "McDaniel")
+  k <- data.frame(
+    play_text = c(
+      # 6462334: printed (40); the "from" spot agrees
+      "Matthews,Andre rush middle for 63 yards gain (40) to the MCD02, 1ST DOWN, PENALTY SAL Illegal Block in Back 10 yards from MCD25 to MCD35.",
+      # no (N): the "from" spot, 12 yards past the snap at the MCD50
+      "Smith pass complete to Jones for 30 yards to the MCD20, PENALTY SAL Holding 10 yards from MCD38 to MCD48.",
+      # foul at the end of the play: yards stand
+      "Smith pass complete to Jones for 9 yards to the MCD41, PENALTY SAL Holding 10 yards from MCD41 to SAL49.",
+      # the defense's foul: yards stand
+      "Matthews rush for 12 yards to the MCD38, PENALTY MCD Face Mask 15 yards from MCD38 to MCD23.",
+      # no "from" spot printed (some host files): yards stand
+      "Matthews rush for 2 yards to the MCD48, PENALTY SAL holding 10 yards to the SAL42.",
+      # enforced from the snap (MCD50), no (N): the foul spot is unknown, yards stand
+      "Smith sacked for loss of 9 yards to the SAL41 PENALTY SAL Holding 10 yards from MCD50 to SAL40.",
+      # behind the line with (N): the printed loss to the foul spot
+      "Cameron rush left for 17 yards gain (-2) to the MCD33 PENALTY SAL Illegal Block in Back 10 yards from MCD50 to SAL40.",
+      # a positive (N) on a foul enforced from the snap contradicts itself (6461784)
+      "Damiani rush left for 0 yards (6) to the MCD50 () PENALTY SAL Holding 10 yards from MCD50 to SAL40."),
+    play_type = c("rush", "pass_complete", "pass_complete", "rush", "rush", "sack", "rush", "rush"),
+    penalty_no_play = FALSE, penalty_declined = FALSE,
+    penalized_team = c("Salisbury", "Salisbury", "Salisbury", "McDaniel", "Salisbury", "Salisbury", "Salisbury", "Salisbury"),
+    pos_team = "Salisbury", turnover = FALSE, downs_turnover = FALSE,
+    yards_to_goal = c(65L, 50L, 50L, 50L, 50L, 50L, 50L, 50L), yards_gained = c(63L, 30L, 9L, 12L, 2L, -9L, 17L, 0L))
+  d <- spot_foul_detail(k, tt)
+  expect_equal(d$paren, c(40L, NA, NA, NA, NA, NA, -2L, NA))
+  expect_equal(d$spot, c(40L, 12L, 9L, NA, NA, NA, NA, NA))
+  expect_equal(d$yards, c(40L, 12L, 9L, 12L, 2L, -9L, -2L, 0L))
 })
 
 test_that("scorer's comments and the PAT heading aren't plays (2026-11-25)", {

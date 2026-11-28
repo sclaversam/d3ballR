@@ -22,9 +22,9 @@ cfbfastR has four `firstD_by_*` columns instead (computed independently, so they
 |---|---|
 | kickoff | 12823 |
 | poss | 17134 |
-| yards | 37574 |
+| yards | 37573 |
 | penalty | 3348 |
-| situation | 39 |
+| situation | 40 |
 | all (new_series) | 70918 |
 
 Every `new_series` row has exactly one cause, and no other row has one: **yes**.
@@ -35,7 +35,7 @@ Series are formed from the situation alone, not from the flags (`segment_series(
 
 **70842 series; 70698 have exactly one `new_series` row on their first snap row; 144 violations.** Flagged rows outside any series (kickoffs, tries): **0**. Replays after a no-play penalty inside a series (correctly unflagged): 7092.
 
-Violations whose series has `situation_suspect` rows (the source's down / distance contradicts the play before): **144**. Rows with `situation_suspect`: **1311**.
+Violations whose series has `situation_suspect` rows (the source's down / distance contradicts the play before): **144**. Rows with `situation_suspect`: **1312**.
 
 | game_id | first_play_index | last_play_index | offense | first_situation | flagged_rows | problem | likely_cause | situation_suspect | first_row_text |
 |---|---|---|---|---|---|---|---|---|---|

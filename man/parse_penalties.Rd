@@ -30,7 +30,11 @@ offsetting or two-team row, both names joined by "; ". If every
 infraction was declined, the declined team.
 \item \code{penalty_yards_signed}: sum of the accepted infractions' yards, each
 positive if the defense (\code{def_pos_team}) was flagged and negative if the
-offense (\code{pos_team}) was. Offsetting -> 0. All declined -> NA. On a
+offense (\code{pos_team}) was. Offsetting -> 0. All declined -> NA. When
+both teams' fouls stand and the clause prints the ball's move ("CUA
+Holding F&M UNS 25 yards from CUA31 to CUA36", where 25 is the two
+added up), it is that move from the spots, from \code{pos_team}'s side
+(+5 here); see \code{\link[=penalty_spots]{penalty_spots()}}. On a
 kickoff \code{pos_team} is the receiving team, so a positive value means the
 kicking team was flagged.
 \item \code{penalty_declined}: TRUE when there are infractions and every one was

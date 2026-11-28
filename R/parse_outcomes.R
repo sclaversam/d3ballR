@@ -234,7 +234,8 @@ strip_review_note <- function(x) {
 #'
 #' `yards_gained` is the play's net yardage: from the snap spot to where the
 #' play ended, before any penalty is enforced (penalty yards are
-#' `penalty_yards_signed`). On most plays that is the "for N yards" number.
+#' `penalty_yards_signed`); when the offense fouled during the play, only
+#' up to the spot of the foul (see [spot_foul_yards()]). On most plays that is the "for N yards" number.
 #' A play with more than one carrier has several: "pass complete ... for 15
 #' yards to the TU43 lateral to Hancock for 18 yards gain to the TU43", or
 #' "rush for loss of 3 yards to the WESTFIEL28, fumble ... recovered by
@@ -287,3 +288,64 @@ net_multi_carrier_yards <- function(kept, text_team) {
   }
   as.integer(out)
 }
+
+#' Yards to the spot of the offense's foul
+#'
+#' When the offense fouls during a run or a completion and the foul is
+#' enforced from where it happened, the play only counts up to that spot
+#' (NCAA statistics rules). "Matthews rush middle for 63 yards gain (40)
+#' to the MCD02, PENALTY SAL Illegal Block in Back 10 yards from MCD25 to
+#' MCD35": he ran 63, but the block came 40 yards downfield, so the play
+#' gained 40 and the 10 yards are marked off from the MCD25.
+#'
+#' The yards are read, in order:
+#' 1. `paren`: the number many StatCrew files print in parentheses after
+#'    the run's yards ("for 63 yards gain (40)");
+#' 2. `spot`: from the snap to the penalty's "from" spot (see
+#'    [penalty_spots()]), when that spot lies past the snap and not beyond
+#'    where the play ended. A foul at the end of the play or a dead-ball
+#'    foul leaves the yards as they are. So does a foul enforced from the
+#'    snap: it was at or behind the line, but the file doesn't say where
+#'    (where "(N)" is printed it is usually a few yards behind).
+#'
+#' Applied to rushes, completions and sacks not wiped out ("NO PLAY"), not
+#' lost on a turnover, where the offense alone was flagged and its foul was
+#' accepted.
+#'
+#' @param kept Kept rows with `play_text`, `play_type`, `penalty_no_play`,
+#'   `penalty_declined`, `penalized_team`, `pos_team`, `turnover`,
+#'   `downs_turnover`, `yards_to_goal`, `yards_gained`.
+#' @param text_team Output of [infer_text_team()].
+#' @return A data frame: `paren`, `spot` (the two readings, NA when absent)
+#'   and `yards` (the corrected `yards_gained`).
+#' @keywords internal
+spot_foul_detail <- function(kept, text_team) {
+  clause <- stringr::str_extract(kept$play_text, "PENALTY .*$")
+  pre <- stringr::str_remove(kept$play_text, "PENALTY .*$")
+  applies <- kept$play_type %in% c("rush", "pass_complete", "sack") & !kept$penalty_no_play &
+    !(kept$turnover %in% TRUE & !(kept$downs_turnover %in% TRUE)) &
+    !is.na(kept$penalized_team) & kept$penalized_team == kept$pos_team &
+    !(kept$penalty_declined %in% TRUE) & !is.na(kept$yards_to_goal) & !is.na(kept$yards_gained)
+  paren <- suppressWarnings(as.integer(stringr::str_match(
+    pre, stringr::regex("\\bfor (?:no gain|loss of \\d+ yards?|\\d+ yards?(?: gain| loss)?) \\((-?\\d+)\\)", ignore_case = TRUE))[, 2]))
+  sp <- penalty_spots(clause, kept$pos_team, text_team)
+  start <- kept$yards_to_goal
+  end <- start - kept$yards_gained
+  # enforced from the snap ("from" = the snap spot): the foul was at or
+  # behind the line, but where isn't printed, so the yards are left alone
+  between <- !is.na(sp$from_ytg) & sp$from_ytg <= pmax(start, end) & sp$from_ytg >= pmin(start, end) &
+    sp$from_ytg != start
+  spot <- ifelse(between, start - sp$from_ytg, NA_integer_)
+  # a foul past the line is enforced where it happened, so a positive (N)
+  # on a penalty enforced from the snap contradicts itself ("for 0 yards
+  # (6) to the LUT47 () ... from SIMP47", 6461784): not used
+  paren[!is.na(paren) & paren > 0L & !is.na(sp$from_ytg) & !is.na(start) & sp$from_ytg == start] <- NA_integer_
+  paren[!applies] <- NA_integer_
+  spot[!applies] <- NA_integer_
+  data.frame(paren = paren, spot = as.integer(spot),
+             yards = as.integer(dplyr::coalesce(paren, spot, kept$yards_gained)))
+}
+
+#' @rdname spot_foul_detail
+#' @keywords internal
+spot_foul_yards <- function(kept, text_team) spot_foul_detail(kept, text_team)$yards
