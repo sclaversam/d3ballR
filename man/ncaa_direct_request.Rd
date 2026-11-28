@@ -22,6 +22,7 @@ ncaa-api reshapes it, so caches from either are interchangeable:
 \itemize{
 \item play-by-play: the reply's \code{data$playbyplay};
 \item scoring summary: \code{data$scoringSummary};
+\item box score: \code{data$boxscore} (football's query; used only by checks);
 \item scoreboard (\code{week}, \code{seasonYear}, sport "MFB", division 3): the
 contests as ncaa-api's older \verb{games[].game} layout
 (\code{\link[=ncaa_gql_scoreboard]{ncaa_gql_scoreboard()}}).

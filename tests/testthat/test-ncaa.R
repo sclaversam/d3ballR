@@ -302,6 +302,23 @@ test_that("ncaa_direct_request reports an empty game or a stale query id as HTTP
   expect_match(res$why, "PersistedQueryNotFound")
 })
 
+test_that("ncaa_direct_request gets a box score with football's query, 502 without team stats", {
+  seen <- NULL
+  reply <- list(data = list(boxscore = list(contestId = 6462069, teamBoxscore = list(
+    list(teamId = 1, teamStats = list(`__typename` = "TeamStatsFootball", firstDowns = "20"))))))
+  httr2::local_mocked_responses(function(req) {
+    seen <<- req$url
+    httr2::response(200, headers = "Content-Type: application/json", body = charToRaw(ncaa_to_json(reply)))
+  })
+  res <- ncaa_direct_request("/game/6462069/boxscore")
+  expect_equal(res$status, 200L)
+  expect_equal(jsonlite::fromJSON(res$body, simplifyVector = FALSE), reply$data$boxscore)
+  expect_match(httr2::url_parse(seen)$query$extensions, ncaa_query_hashes[["boxscore"]], fixed = TRUE)
+  httr2::local_mocked_responses(function(req) httr2::response(200, headers = "Content-Type: application/json",
+    body = charToRaw('{"data":{"boxscore":{"teamBoxscore":[{"teamStats":{"__typename":"TeamStatsFootball"}}]}}}')))
+  expect_equal(ncaa_direct_request("/game/1/boxscore")$status, 502L)
+})
+
 test_that("a touchdown printed after its own try is moved in front of it (6529878)", {
   mk <- function(text, home, vis) data.frame(period = 4L, team_id = "1", clock = "00:00", drive_text = NA_character_,
                                              home_score = home, visitor_score = vis, text = text)

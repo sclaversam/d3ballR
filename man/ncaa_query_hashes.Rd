@@ -5,7 +5,7 @@
 \alias{ncaa_query_hashes}
 \title{Query ids of ncaa.com's data server}
 \format{
-An object of class \code{character} of length 3.
+An object of class \code{character} of length 4.
 }
 \usage{
 ncaa_query_hashes

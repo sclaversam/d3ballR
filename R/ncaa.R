@@ -29,7 +29,8 @@ ncaa_api_base <- function() {
 ncaa_query_hashes <- c(
   scoreboard = "7287cda610a9326931931080cb3a604828febe6fe3c9016a7e4a36db99efdb7c",
   play_by_play = "47928f2cabc7a164f0de0ed535a623bdf5a852cce7c30d6a6972a38609ba46a2",
-  scoring_summary = "7f86673d4875cd18102b7fa598e2bc5da3f49d05a1c15b1add0e2367ee890198"
+  scoring_summary = "7f86673d4875cd18102b7fa598e2bc5da3f49d05a1c15b1add0e2367ee890198",
+  boxscore = "babb939def47c602a6e81af7aa3f6b35197fb1f1b1a2f2b081f3a3e4924be82e"
 )
 
 #' File name for a cached ncaa.com path
@@ -122,6 +123,7 @@ ncaa_api_request <- function(api, path) {
 #' ncaa-api reshapes it, so caches from either are interchangeable:
 #' - play-by-play: the reply's `data$playbyplay`;
 #' - scoring summary: `data$scoringSummary`;
+#' - box score: `data$boxscore` (football's query; used only by checks);
 #' - scoreboard (`week`, `seasonYear`, sport "MFB", division 3): the
 #'   contests as ncaa-api's older `games[].game` layout
 #'   ([ncaa_gql_scoreboard()]).
@@ -133,10 +135,10 @@ ncaa_api_request <- function(api, path) {
 #'   `why` (why it failed, or NULL).
 #' @keywords internal
 ncaa_direct_request <- function(path) {
-  m_game <- regmatches(path, regexec("^/game/([0-9]+)/(play-by-play|scoring-summary)$", path))[[1]]
+  m_game <- regmatches(path, regexec("^/game/([0-9]+)/(play-by-play|scoring-summary|boxscore)$", path))[[1]]
   m_sb <- regmatches(path, regexec("^/scoreboard/football/d3/([0-9]{4})/([0-9]{1,2})/all-conf$", path))[[1]]
   if (length(m_game)) {
-    kind <- if (m_game[3] == "play-by-play") "play_by_play" else "scoring_summary"
+    kind <- c(`play-by-play` = "play_by_play", `scoring-summary` = "scoring_summary", boxscore = "boxscore")[[m_game[3]]]
     vars <- list(contestId = m_game[2], staticTestEnv = NULL)
   } else if (length(m_sb)) {
     kind <- "scoreboard"
@@ -168,6 +170,8 @@ ncaa_direct_request <- function(path) {
       if (length(first) < 2) NULL else p
     },
     scoring_summary = j$data$scoringSummary,
+    # a box score without team stats (only a type name) isn't there yet
+    boxscore = if (length(j$data$boxscore$teamBoxscore[[1]]$teamStats) >= 2) j$data$boxscore,
     scoreboard = if (is.list(j$data$contests)) ncaa_gql_scoreboard(j$data$contests)
   )
   if (is.null(out)) return(list(body = NULL, status = 502L, why = "no data in ncaa.com's answer"))
