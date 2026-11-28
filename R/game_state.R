@@ -102,7 +102,7 @@ derive_td_team <- function(kept) {
 #' because a stat crew sometimes skips one and the following lines lag a
 #' score behind. Each line is compared with the parsed total at that point
 #' instead (`checks`); the game's final score is reconciled separately
-#' against the boxscore.
+#' against ncaa.com's scoreboard final.
 #'
 #' @param kept Kept rows with `row`, `pos_team`, `def_pos_team`,
 #'   `score_pts`.

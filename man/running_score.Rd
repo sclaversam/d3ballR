@@ -26,6 +26,6 @@ its touchdown. the printed score lines are not used as the source,
 because a stat crew sometimes skips one and the following lines lag a
 score behind. Each line is compared with the parsed total at that point
 instead (\code{checks}); the game's final score is reconciled separately
-against the boxscore.
+against ncaa.com's scoreboard final.
 }
 \keyword{internal}

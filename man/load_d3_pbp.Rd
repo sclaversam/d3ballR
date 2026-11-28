@@ -23,7 +23,7 @@ A tibble, one row per play.
 \description{
 Downloads the released play-by-play for one or more seasons: every game
 on ncaa.com's Division III scoreboards, regular season through the Stagg
-Bowl, one row per play. The file is downloaded once (about 15 MB a
+Bowl, one row per play. The file is downloaded once (about 6 MB a
 season) and kept in \code{tools::R_user_dir("d3ballR", "cache")}, so later
 calls read it from disk.
 }
