@@ -91,8 +91,17 @@ fetch_ncaa_json <- function(path, refresh = FALSE) {
   jsonlite::fromJSON(res$body, simplifyVector = FALSE)
 }
 
-# one GET; a network failure is an error whose message contains
-# "unreachable" (prefetch_ncaa_games() stops on it)
+#' Send one GET request to ncaa.com
+#'
+#' Sets the User-Agent ("d3ballR (CMU student research)") and a 60 s
+#' timeout, and returns any HTTP status rather than failing on it. A
+#' network failure is an error whose message contains "unreachable"
+#' ([prefetch_ncaa_games()] stops on it).
+#'
+#' @param req An `httr2` request.
+#' @param where What is being fetched, for the error message.
+#' @return The `httr2` response.
+#' @keywords internal
 ncaa_get <- function(req, where) {
   tryCatch(
     req |>
@@ -178,8 +187,15 @@ ncaa_direct_request <- function(path) {
   list(body = ncaa_to_json(out), status = 200L, why = NULL)
 }
 
-# JSON text from a list parsed with simplifyVector = FALSE (round-trips:
-# scalars stay scalars, NULLs stay null, numbers keep their digits)
+#' Turn a parsed JSON list back into JSON text
+#'
+#' For a list read with `simplifyVector = FALSE`; the round trip is exact:
+#' scalars stay scalars, NULLs stay null, numbers keep their digits. Used
+#' to cache ncaa.com's answers as the text ncaa-api would have returned.
+#'
+#' @param x A list.
+#' @return A JSON string.
+#' @keywords internal
 ncaa_to_json <- function(x) {
   as.character(jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = NA))
 }
@@ -255,7 +271,12 @@ ncaa_scoreboard_week <- function(season, week) {
   )
 }
 
-# a scoreboard team's conference tag ("centennial", "wiac", ...; "" if none)
+#' A scoreboard team's conference tag
+#'
+#' @param team One team (`home` or `away`) of a scoreboard game.
+#' @return Its first `conferences[].conferenceSeo` ("centennial", "wiac",
+#'   ...), or "" if it has none.
+#' @keywords internal
 conf_seo <- function(team) {
   cf <- team$conferences
   if (!length(cf) || is.null(cf[[1]]$conferenceSeo)) "" else as.character(cf[[1]]$conferenceSeo)

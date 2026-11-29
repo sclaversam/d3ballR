@@ -32,6 +32,9 @@ filter or `season`, not a new pipeline.
   them. Keep it in sync with `pbp_columns` in `R/build_pbp.R`.
 - `docs/pipeline.md`: stages and code map, how to run, fetching rules,
   validation reports, known issues, roadmap.
+- `docs/functions.md`: every function, by stage, generated from the roxygen
+  headers. After adding, removing or re-documenting a function, rerun
+  `Rscript scripts/functions_md.R` (`test-functions-md.R` fails otherwise).
 - `docs/CHANGELOG.md`: history and decisions (including every divergence from
   cfbfastR). Add an entry for each change to the output.
 - `docs/walkthrough.md`: the recent changes worked through, with full

@@ -89,7 +89,7 @@ scripts/           build_season.R (build into pbp/, checks/), release_season.R (
 pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known source gaps, saved stats.ncaa.org pages (response cache: gitignored)
-docs/              schema.md, pipeline.md, CHANGELOG.md, coverage audit
+docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
 ## Docs
@@ -98,6 +98,9 @@ docs/              schema.md, pipeline.md, CHANGELOG.md, coverage audit
   reading them.
 - **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run
   it, what's checked, known issues, and the roadmap.
+- **[docs/functions.md](docs/functions.md):** every function (the 3 for
+  users, and the internal ones by pipeline stage), with its inputs and
+  output.
 - **[docs/CHANGELOG.md](docs/CHANGELOG.md):** how it got here, and the
   decisions made along the way.
 
