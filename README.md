@@ -47,6 +47,9 @@ games <- load_d3_games(2025)
 cmu <- build_season(2025, teams = "Carnegie Mellon")
 ```
 
+For these with their output, and more examples, see
+**[Getting started](docs/getting_started.md)**.
+
 All three take `teams` and `conference` to pick games:
 - **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
 - **`conference`:** a name or code ("Centennial Conference" or "CC"; all
@@ -89,11 +92,14 @@ scripts/           build_season.R (build into pbp/, checks/), release_season.R (
 pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known source gaps, saved stats.ncaa.org pages (response cache: gitignored)
-docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
+docs/              getting_started.md, schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
 ## Docs
 
+- **[docs/getting_started.md](docs/getting_started.md):** worked examples
+  with their output: the game list, one play's every column, one drive,
+  penalties, and a few summaries.
 - **[docs/schema.md](docs/schema.md):** every column, and the conventions for
   reading them.
 - **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run

@@ -1,0 +1,223 @@
+---
+title: "Getting started with d3ballR"
+output: github_document
+---
+
+<!-- Made from docs/getting_started.Rmd by scripts/getting_started.R; edit the .Rmd, not the .md. -->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(comment = "#>", collapse = TRUE)
+options(width = 100, tibble.print_min = 6, tibble.width = 100, dplyr.summarise.inform = FALSE)
+```
+
+The code below is run on the released 2025 data, and the output under each
+piece of code is what it printed. Every column is defined in
+[schema.md](schema.md); every function in [functions.md](functions.md).
+
+## Install and load
+
+```{r install, eval = FALSE}
+# install.packages("remotes")
+remotes::install_github("sclaversam/d3ballR")
+```
+
+```{r library, message = FALSE}
+library(d3ballR)
+library(dplyr)  # used below for summaries; d3ballR doesn't need it attached
+```
+
+## The game list
+
+`load_d3_games()` is one row per game. It ships with the package, so it
+needs no download.
+
+```{r games}
+games <- load_d3_games(2025)
+nrow(games)
+count(games, season_type)
+```
+
+The NCAA tournament games have a `bracket_round` (1 is the first round, 6
+the Stagg Bowl):
+
+```{r stagg}
+games |>
+  filter(bracket_round == 6) |>
+  select(game_date, away, away_score, home, home_score)
+```
+
+`conference` keeps every game a conference's teams played, non-conference
+and playoff games included. `conference_game` picks out the games between
+two teams of the same conference. Here they give the Centennial
+Conference's 2025 standings:
+
+```{r standings}
+cc <- load_d3_games(2025, conference = "CC")
+nrow(cc)
+sum(cc$conference_game)
+
+cc_games <- cc[cc$conference_game, ]
+bind_rows(
+  tibble(team = cc_games$home, won = cc_games$home_score > cc_games$away_score),
+  tibble(team = cc_games$away, won = cc_games$away_score > cc_games$home_score)
+) |>
+  group_by(team) |>
+  summarise(wins = sum(won), losses = sum(!won)) |>
+  arrange(desc(wins)) |>
+  knitr::kable()
+```
+
+A name or code works, in any capitalisation ("CC", "centennial
+conference"), and a misspelling gets a suggestion:
+
+```{r typo, error = TRUE}
+load_d3_games(2025, conference = "Centenial")
+```
+
+## The play-by-play
+
+`load_d3_pbp()` downloads the season once (about 6 MB) and reads it from
+disk after that. One row per play, 68 columns:
+
+```{r pbp, message = FALSE}
+pbp <- load_d3_pbp(2025)
+dim(pbp)
+```
+
+`teams` and `conference` filter the same way as for the game list:
+
+```{r cmu}
+cmu <- load_d3_pbp(2025, teams = "Carnegie Mellon")
+cmu |> distinct(game_id, game_date, away, home)
+```
+
+### One play, every column
+
+Carnegie Mellon's 3rd and 2 in the second quarter at Johns Hopkins
+(2025-10-11), converted with a 5-yard pass:
+
+```{r one-play}
+play <- cmu |> filter(game_id == "6461734", drive_number == 7, down == 3)
+tibble(column = names(play), value = vapply(play, function(x) as.character(x), character(1))) |>
+  knitr::kable()
+```
+
+`situation` and `play_text` are ncaa.com's text, kept as printed. Every
+other column is derived from them, so any value can be checked against its
+source.
+
+### One drive
+
+The same drive, play by play. `yards_to_goal` is the distance to the
+end zone the offense is attacking. `new_series` is TRUE on the first snap
+of each set of downs:
+
+```{r drive}
+cmu |>
+  filter(game_id == "6461734", drive_number == 7) |>
+  select(clock_start, down, distance, yards_to_goal, play_type, yards_gained,
+         penalty_yards_signed, new_series, play_text) |>
+  knitr::kable()
+```
+
+What to notice:
+
+- **Kickoffs:** `pos_team` is the receiving team, so the kickoff is the
+  first row of the receiving team's drive. It has no down.
+- **A foul before the snap** (the false start) is its own row, with
+  `play_type` "penalty_no_play". It has no `yards_gained`, only
+  `penalty_yards_signed` (-5, against the offense).
+- **The clock** is printed on only some plays. `clock_start` is NA on the
+  others; `clock_start_at_most` and `clock_start_at_least` bound it.
+
+### Yards and penalties add up to the ball's move
+
+`yards_gained + penalty_yards_signed` is how far the ball moved to the next
+snap (on 99.8% of plays; the rest are where ncaa.com's spots contradict
+its own text). Johns Hopkins's next drive has a 3-yard catch with a 15-yard
+roughing-the-passer foul on Carnegie Mellon. Here is that play and the
+snap after it:
+
+```{r penalty}
+drive <- cmu |> filter(game_id == "6461734", drive_number == 8)
+i <- grep("Roughing", drive$play_text)
+drive |>
+  slice(i, i + 1) |>
+  select(down, distance, yards_to_goal, play_type, yards_gained, penalty_yards_signed,
+         penalized_team, play_text) |>
+  knitr::kable()
+```
+
+3 yards on the catch plus 15 on the foul is 18: the ball went from 65
+yards to go to 47, a new 1st and 10. `penalty_yards_signed` is from the
+offense's view, so a foul on the defense is positive.
+
+## Summaries
+
+Yards per play across Division III, by kind of play (snaps that counted,
+so not "NO PLAY" fouls):
+
+```{r ypp}
+pbp |>
+  filter(scrimmage_play, !penalty_no_play) |>
+  mutate(kind = case_when(rush ~ "rush",
+                          pass_attempt | sack ~ "pass (incl. sacks)",
+                          TRUE ~ "other")) |>
+  filter(kind != "other") |>
+  group_by(kind) |>
+  summarise(plays = n(), yards_per_play = round(mean(yards_gained, na.rm = TRUE), 2))
+```
+
+Third-down conversion rate for each Centennial team, all its games. A 3rd
+down is converted when it scores a touchdown or the same team's next snap
+is a 1st down. Rows marked `situation_suspect` are left out (see below):
+
+```{r third-down}
+cc_pbp <- load_d3_pbp(2025, conference = "CC")
+cc_teams <- unique(c(cc$home[cc$home_team_conference %in% "Centennial Conference"],
+                     cc$away[cc$away_team_conference %in% "Centennial Conference"]))
+
+cc_pbp |>
+  filter(!is.na(down)) |>
+  group_by(game_id) |>
+  mutate(converted = touchdown | (lead(down) == 1 & lead(pos_team) == pos_team)) |>
+  ungroup() |>
+  filter(down == 3, !penalty_no_play, !situation_suspect, pos_team %in% cc_teams) |>
+  group_by(team = pos_team) |>
+  summarise(third_downs = n(), converted = sum(converted, na.rm = TRUE),
+            rate = round(converted / third_downs, 3)) |>
+  arrange(desc(rate)) |>
+  knitr::kable()
+```
+
+## Things to know
+
+**`situation_suspect`.** ncaa.com's down, distance or spot sometimes
+contradicts the plays before it (a skipped down, a missing line). The
+printed values are kept, and those rows are marked. Leave them out when
+grouping by down or distance:
+
+```{r suspect}
+count(pbp, situation_suspect)
+```
+
+**Penalties on both teams.** When both teams fouled on one play,
+`penalized_team` names both, separated by "; ". Offsetting fouls move the
+ball 0 yards; when both are declined, `penalty_yards_signed` is NA:
+
+```{r both-teams}
+pbp |>
+  filter(grepl("; ", penalized_team)) |>
+  select(penalized_team, penalty_yards_signed, play_text) |>
+  head(2) |>
+  knitr::kable()
+```
+
+**One game doesn't add up.** For 1,262 of the 1,263 games, the points in
+the play-by-play add up to the final score. In the other (CWRU at Rowan,
+2025-09-06), ncaa.com's play-by-play is missing its 4th quarter.
+
+**Building it yourself.** `build_season()` makes the same table by scraping
+ncaa.com: a whole season, or some teams' or a conference's games
+(`build_season(2025, teams = "Carnegie Mellon")` is about 35 requests, 6
+seconds apart). Use it for a season that isn't released yet.
