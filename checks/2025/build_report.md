@@ -24,6 +24,18 @@ Known source exceptions (`data-raw/ncaa/known_exceptions.csv`: ncaa.com's data i
 |---|---|---|---|---|---|---|---|---|---|
 | 6496410 | 2025-09-06 | CWRU | Rowan | 17 | 17 | 14 | 17 | FALSE | ncaa.com's play-by-play stops at the end of the 3rd quarter; the final (17-17) includes 4th-quarter points that aren't in it. stats.ncaa.org has the same gap (checked by Sam, 2026-11-17). |
 
+## Yards and penalty add up to the ball's move
+
+On a snap where the same offense snaps next (no score, turnover or "NO PLAY"), `yards_gained` + `penalty_yards_signed` should be how far the ball moved. **143869 of 144181 plays hold.** The 312 that don't are in `ball_movement.csv`, by cause ("no penalty": the source's spots jump; the rest: a source spot error or a parsing error to look at):
+
+| cause | plays |
+|---|---|
+| no penalty | 269 |
+| offsetting fouls | 5 |
+| penalty with no 'from' spot | 7 |
+| penalty with no yards printed | 15 |
+| penalty with spots | 16 |
+
 ## Built from stats.ncaa.org
 
 Games ncaa.com can't give (no play-by-play, a file that can't be built, or one that doesn't reconcile when the stats.ncaa.org version does), built from a stats.ncaa.org page saved by hand in `data-raw/stats_ncaa/` (see `stats_ncaa_games()`):

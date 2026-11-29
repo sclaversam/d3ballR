@@ -403,3 +403,19 @@ test_that("intentional grounding's yards come from the next snap when it agrees"
   # FORWARD contradicts itself (6461412): stays NA. A sack that has the loss: 0
   expect_equal(grounding_yards(k, c(2L, NA, 4L, NA, 6L, NA)), c(-13L, NA, NA, NA, 0L, NA))
 })
+
+test_that("a header-decided kickoff is corrected by where it landed and who snaps next (6529861)", {
+  tt <- c(CROWN = "Crown", WHE = "Wheaton")
+  kept <- data.frame(row = 1:4,
+                     play_text = c("M.Jesch kickoff 54 yards to the CROWN11 R.Criner return 14 yards to the CROWN25 (A.Pace)",
+                                   "R.Criner rush for 3 yards to the CROWN28",
+                                   "M.Jesch onside kickoff 12 yards to the WHE47.",
+                                   "Smith rush for 2 yards to the WHE49"),
+                     down = c(NA, 1L, NA, 1L), pos_team = c(NA, "Crown", NA, "Wheaton"))
+  ko <- data.frame(row = c(1L, 3L), kicking_team = c("Crown", "Crown"), receiving_team = c("Wheaton", "Wheaton"),
+                   rule = "header", kicker_recovered = FALSE, disagreement = NA_character_)
+  out <- refine_kickoffs_by_landing(ko, kept, tt, c("Crown", "Wheaton"))
+  # landed on Crown's side and Crown snaps next: Wheaton kicked
+  expect_equal(out$kicking_team, c("Wheaton", "Crown"))
+  expect_equal(out$rule, c("landing", "header"))  # an onside kick is left alone
+})

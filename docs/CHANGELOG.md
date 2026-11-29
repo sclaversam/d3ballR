@@ -5,6 +5,41 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## Kickoffs by where the ball landed; the line to gain in playoff files; a ball-movement report
+
+Asked by Sam (2026-11-28). Worked examples: [`walkthrough.md`](walkthrough.md)
+sections 1-3. 1,262 of 1,263 still reconcile.
+
+- **Kickoffs** (`refine_kickoffs_by_landing()`, new). Of 100 kickoffs whose
+  clues disagree, 90 were right as decided (checked against the team that
+  snaps next, allowing for onside kicks, fumbles and return touchdowns) and
+  10 wrong. A kickoff of 30+ yards lands on the receiving team's side; when
+  the drive header decided it but the ball landed on the side of the team
+  it says kicked, and that team snaps next (no onside, fumble, muff,
+  recovery or touchdown), the landing team received. 8 kickoffs (6529861
+  plays 12, 31, 80, 113; 6461849; 6461885; 6529880; 6529892): `pos_team`
+  and what follows it (score columns, `drive_result`, drive numbers). Rule
+  "landing" in `kickoff_possession.csv`. 2 left (6461968, 6529897): the
+  kicker's name and the landing spot agree, but the other team snaps next;
+  probably a missing play.
+- **Playoff files' distance** (`ncaa_play_table()`). The rebuild from the
+  line to gain counted only snaps as "the row before", so a series opening
+  with a no-play penalty reset the line to gain from the spot after it
+  (6529890: "1st and 10 at EC23" after a false start, then "3rd and -1"),
+  and a drive-start row's 1st and 10 was skipped where the file drops each
+  drive's first play (6529867: "2nd and 10" for 2nd and 6). Now every row
+  with a down counts, and a line that is only a penalty is no snap with or
+  without "NO PLAY" (6529853, `is_no_play()`). 16 games: `distance` /
+  `situation` on 76 rows, `new_series` 8, `situation_suspect` 52. Series
+  exceptions 144 -> 128 (the "source printed 1st and 10 after a penalty"
+  ones in playoff files were our rebuild); `situation_suspect` rows 1,312
+  -> 1,260.
+- **`checks/{season}/ball_movement.csv`** (new): the plays where
+  `yards_gained` + `penalty_yards_signed` isn't the ball's move to the next
+  snap, with a cause; summary in `build_report.md`
+  (`ball_movement_breaks()`, `ball_movement_checked()`). 2025: 312 of
+  144,181 (269 no penalty, 43 with a penalty, all source spot errors).
+
 ## Yards and penalty add up to the ball's move
 
 Full worked examples of each change: [`walkthrough.md`](walkthrough.md).

@@ -554,6 +554,7 @@ build_pbp <- function(game, index = NULL, season_dates = NULL, conf = NULL) {
   kickoffs <- assign_kickoffs(classified, teams, team_map, own_side, text_team, scores)
   actor_map <- build_actor_map(kept, kickoffs)
   kickoffs <- refine_kickoffs_by_kicker(kickoffs, kept, actor_map, teams)
+  kickoffs <- refine_kickoffs_by_landing(kickoffs, kept, text_team, teams)
   ko <- match(kickoffs$row, kept$row)
   kept$pos_team[ko] <- kickoffs$receiving_team
   kept$kicker_recovered <- FALSE

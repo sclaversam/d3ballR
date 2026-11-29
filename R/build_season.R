@@ -187,6 +187,9 @@ write_build_report <- function(season, teams, games, built, conf, check_dir,
   rec_fail <- not_ok[!is_known, , drop = FALSE]
   rec_known <- not_ok[is_known, , drop = FALSE]
   rec_known$reason <- exc$reason[match(rec_known$game_id, exc$game_id)]
+  bm_file <- file.path(check_dir, "ball_movement.csv")
+  bm <- if (file.exists(bm_file) && length(readLines(bm_file, n = 2)) > 1) utils::read.csv(bm_file, na.strings = "") else data.frame(cause = character())
+  bm_checked <- sum(vapply(built, function(g) sum(ball_movement_checked(g)), numeric(1)))
   fail <- utils::read.csv(file.path(check_dir, "build_failures.csv"), na.strings = "")
   pending <- fail[grepl("^Not fetched", fail$error), ]
   absent <- fail[grepl("^Not on ncaa", fail$error), ]
@@ -222,6 +225,11 @@ write_build_report <- function(season, teams, games, built, conf, check_dir,
     md_table(rec_fail), "",
     if (nrow(rec_known)) c("Known source exceptions (`data-raw/ncaa/known_exceptions.csv`: ncaa.com's data is incomplete or inconsistent, not a parser error):", "",
                            md_table(rec_known), "") else NULL,
+    "## Yards and penalty add up to the ball's move", "",
+    paste0("On a snap where the same offense snaps next (no score, turnover or \"NO PLAY\"), `yards_gained` + `penalty_yards_signed` should be how far the ball moved. **",
+           bm_checked - nrow(bm), " of ", bm_checked, " plays hold.** The ", nrow(bm),
+           " that don't are in `ball_movement.csv`, by cause (\"no penalty\": the source's spots jump; the rest: a source spot error or a parsing error to look at):"), "",
+    md_table(as.data.frame(table(cause = bm$cause), responseName = "plays")), "",
     if (length(stats_games)) c("## Built from stats.ncaa.org", "",
       "Games ncaa.com can't give (no play-by-play, a file that can't be built, or one that doesn't reconcile when the stats.ncaa.org version does), built from a stats.ncaa.org page saved by hand in `data-raw/stats_ncaa/` (see `stats_ncaa_games()`):", "",
       md_table(data.frame(game_id = names(stats_games), file = basename(unname(stats_games)),

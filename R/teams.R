@@ -190,3 +190,42 @@ drive_row_team <- function(play) {
     stringr::str_match(p, "^(.*?) at(?: \\d{1,2}:\\d{2})?$")[, 2]
   )
 }
+
+#' Correct header-decided kickoffs using where the ball landed
+#'
+#' A kickoff of 30 yards or more comes down on the receiving team's side of
+#' the field. When the drive header decided a kickoff ([assign_kickoffs()],
+#' rule "header") but the ball landed on the side of the team the header
+#' says kicked, and that team snaps next, the header is wrong and the
+#' landing team received. "M.Jesch kickoff 54 yards to the CROWN11 R.Criner
+#' return 14 yards to the CROWN25", then Crown's snap (6529861, a playoff
+#' file whose header names Wheaton). Not used on onside kicks, fumbles,
+#' muffs, recoveries or touchdowns (the other team can snap next there), or
+#' when the kicker's team is known (rule "kicker" already decided).
+#'
+#' @param kickoffs Output of [refine_kickoffs_by_kicker()].
+#' @param kept Kept rows with `row`, `play_text`, `down`, `pos_team`.
+#' @param text_team Output of [infer_text_team()].
+#' @param teams The two canonical team names.
+#' @return `kickoffs`, with `kicking_team`, `receiving_team`, `rule`
+#'   ("landing") and `disagreement` updated where the landing spot decides.
+#' @keywords internal
+refine_kickoffs_by_landing <- function(kickoffs, kept, text_team, teams) {
+  pos <- match(kickoffs$row, kept$row)
+  txt <- dplyr::coalesce(kept$play_text[pos], "")
+  m <- stringr::str_match(txt, paste0("kickoff (-?\\d+) yards? to the ", token_regex(names(text_team)), " ?\\d{1,2}\\b"))
+  land <- unname(text_team[m[, 3]])
+  odd <- stringr::str_detect(txt, stringr::regex("fumble|on-?side|recovered|touchdown|muff", ignore_case = TRUE))
+  snap <- which(!is.na(kept$down))
+  for (i in which(kickoffs$rule == "header" & !kickoffs$kicker_recovered & !odd & !is.na(pos) &
+                  as.integer(m[, 2]) >= 30L & !is.na(land) & land == kickoffs$kicking_team)) {
+    nxt <- snap[snap > pos[i]][1]
+    if (is.na(nxt) || !identical(kept$pos_team[nxt], land[i])) next
+    kickoffs$disagreement[i] <- paste0("landed on ", m[i, 3], "'s side and ", land[i], " snaps next; was header (kicking ",
+                                       kickoffs$kicking_team[i], ")")
+    kickoffs$rule[i] <- "landing"
+    kickoffs$receiving_team[i] <- land[i]
+    kickoffs$kicking_team[i] <- other_team(land[i], teams)
+  }
+  kickoffs
+}

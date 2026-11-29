@@ -21,25 +21,197 @@ build after the last change (2026-11-28). The short history is in
 
 **Contents**
 
-1. [Yards and penalty add up to the ball's move](#1-yards-and-penalty-add-up-to-the-balls-move) (the rule)
-   - [1a. A foul during the play](#1a-a-foul-during-the-play-the-play-counts-up-to-the-foul)
-   - [1b. A foul enforced from the snap](#1b-a-foul-enforced-from-the-snap-the-play-counts-0)
-   - [1c. Both teams' fouls in one line](#1c-both-teams-fouls-written-in-one-line)
-   - [1d. A penalty on an incomplete pass](#1d-a-penalty-on-an-incomplete-pass-measured-from-the-snap)
-   - [1e. Intentional grounding](#1e-intentional-grounding-yards-from-the-next-play)
-   - [1f. A foul printed with no yards](#1f-a-foul-printed-with-no-yards-the-team-is-still-recorded)
-   - [1g. Found and left alone](#1g-found-and-left-alone-from-x-to-x)
-2. [The box-score check, and why it was dropped](#2-the-box-score-check-and-why-it-was-dropped)
-3. [Package release](#3-package-release)
-4. [The Stagg Bowl's bracket round](#4-the-stagg-bowls-bracket-round)
-5. [Clock columns renamed](#5-clock-columns-renamed)
-6. [New series and `situation_suspect`](#6-new-series-and-situation_suspect)
-7. [Checks after the final rebuild](#7-checks-after-the-final-rebuild)
-8. [Still open](#8-still-open)
+1. [Kickoffs decided by where the ball landed](#1-kickoffs-decided-by-where-the-ball-landed)
+2. [The line to gain in playoff files](#2-the-line-to-gain-in-playoff-files)
+3. [A permanent report for the yards + penalty rule](#3-a-permanent-report-for-the-yards--penalty-rule)
+4. [Yards and penalty add up to the ball's move](#4-yards-and-penalty-add-up-to-the-balls-move)
+   - [4a. A foul during the play: the play counts up to the foul](#4a-a-foul-during-the-play-the-play-counts-up-to-the-foul)
+   - [4b. A foul enforced from the snap: the play counts 0](#4b-a-foul-enforced-from-the-snap-the-play-counts-0)
+   - [4c. Both teams' fouls written in one line](#4c-both-teams-fouls-written-in-one-line)
+   - [4d. A penalty on an incomplete pass: measured from the snap](#4d-a-penalty-on-an-incomplete-pass-measured-from-the-snap)
+   - [4e. Intentional grounding: yards from the next play](#4e-intentional-grounding-yards-from-the-next-play)
+   - [4f. A foul printed with no yards: the team is still recorded](#4f-a-foul-printed-with-no-yards-the-team-is-still-recorded)
+   - [4g. Found and left alone: "from X to X"](#4g-found-and-left-alone-from-x-to-x)
+5. [The box-score check, and why it was dropped](#5-the-box-score-check-and-why-it-was-dropped)
+6. [Package release](#6-package-release)
+7. [The Stagg Bowl's bracket round](#7-the-stagg-bowls-bracket-round)
+8. [Clock columns renamed](#8-clock-columns-renamed)
+9. [New series and situation_suspect](#9-new-series-and-situation_suspect)
+10. [Checks after the final rebuild](#10-checks-after-the-final-rebuild)
+11. [Still open](#11-still-open)
 
 ---
 
-## 1. Yards and penalty add up to the ball's move
+## 1. Kickoffs decided by where the ball landed
+
+**The problem.** A kickoff's receiving team (its `pos_team`) is decided from
+the drive header line after it, the kicker's name, or the game situation
+("after a score, the scorer kicks"). Of 12,954 kickoffs, 100 had these clues
+disagreeing. Checked against the team that snaps next:
+- **90 were right.** The receiver snaps next, or an onside kick, fumble or
+  return touchdown explains why it doesn't.
+- **10 were wrong.**
+
+**The rule now.** A kickoff of 30 yards or more comes down on the receiving
+team's side of the field: "kickoff 54 yards to the **CROWN11**". When the
+header decided the kickoff, but the ball landed on the side of the team the
+header says kicked, and that team snaps next (with no onside kick, fumble,
+muff, recovery or touchdown), the landing team received.
+
+Across the season, 12,184 of 12,203 such kicks already landed on our
+receiver's side. Of the 19 that didn't, the rule changes only the 8 where the
+landing team also snaps next. The others are scorers' spot quirks, such as
+"kickoff 34 yards to the CC01, return −71 yards to the LAW28", where the
+landing spot can't be trusted either.
+
+**Example: game 6529861 (playoffs), Wheaton (IL) at Crown (MN), play 12**
+
+> M.Jesch kickoff 54 yards to the **CROWN11** R.Criner return 14 yards to the CROWN25 (A.Pace)
+> **Next play:** Crown's: "No Huddle-Shotgun J.Courtney rush middle for 3 yards gain ..."
+
+The header line named Wheaton as the receiver, so we had Crown kicking. But
+the ball came down at Crown's 11, Crown's Criner returned it, and Crown
+snapped next. M.Jesch is Wheaton's kicker.
+
+| | Before | Now |
+|---|---|---|
+| Kicking team | Crown (MN) | **Wheaton (IL)** |
+| `pos_team` (receiving) | Wheaton (IL) | **Crown (MN)** |
+| `kickoff_possession.csv` rule | header | **landing** |
+
+The same game has 3 more (plays 31, 80, 113). The other 4 fixed:
+
+| Game | Play text | Now receiving |
+|---|---|---|
+| 6461849 | "Allen Cohen kickoff 52 yards to the VERMONT13, Mike Flores return 14 yards ..." | Vermont State Castleton (was Norwich) |
+| 6461885 | "Alex Nalbandyan kickoff 56 yards to the SALVERE09, Jacoby Smith return 11 yards ..." | Salve Regina (was WPI) |
+| 6529880 | "J.Tally kickoff 40 yards to the NCC25 D.Ballard III return 0 yards ..." | North Central (IL) (was Hanover) |
+| 6529892 | "C.Schuler kickoff 65 yards to the UMU00, Touchback" | Mount Union (was John Carroll) |
+
+**What follows from `pos_team`:**
+- the score columns (`pos_team_score`, `def_pos_team_score`, `score_diff`);
+- `drive_result`;
+- drive numbers, since a kickoff is play 1 of the receiving team's drive.
+
+The rest of each game is unchanged.
+
+**Still in question (2):**
+- **6461968:** "Garbett,Jacob kickoff 36 yards to the SIM29 Freund,Paul return 0 yards", then Augustana snaps.
+- **6529897:** "J.Scheberl kickoff 50 yards to the SJU15 H.Poole return 5 yards ... lateral ...", then UW-River Falls snaps.
+
+In both, the kicker's name and the landing spot agree on the receiver, but
+the other team snaps next. A play is probably missing from the file. Left as
+they are.
+
+---
+
+## 2. The line to gain in playoff files
+
+**The problem.** Playoff files print the down but leave the distance blank
+("2 and  at EC24"), so d3ballR rebuilds it from the line to gain: 10 yards
+past where the series started. The rebuild had to know when a series starts.
+For that it looked at the row before, but only snap rows counted as "the row
+before". Two kinds of row were skipped:
+- **A penalty row with no snap** ("PENALTY EC False Start ... NO PLAY") that
+  opens a series. The next snap then looked like the first of a new series,
+  and the line to gain was reset from the spot after the penalty.
+- **A "drive start" row.** In some playoff files the first play of every drive
+  is missing, so the drive-start row's 1st and 10 is the only record of where
+  the series began.
+
+And a line that is only a penalty but doesn't say "NO PLAY" wasn't recognised
+as no snap. The rest of the package already treats it as no snap
+(`is_no_play()`).
+
+**The rule now:**
+- every row with a down counts as the row before;
+- a line that is only a penalty is no snap, whether or not it says "NO PLAY".
+
+**Example: game 6529890 (playoffs), Endicott after a punt**
+
+| Play | Before | Now | Text |
+|---|---|---|---|
+| 92 | 1st and 10 at EC28 | 1st and 10 at EC28 | PENALTY EC False Start (D.Sydney) 5 yards from EC 28 to EC 23. NO PLAY |
+| 93 | 1st and 10 at EC23 | **1st and 15** at EC23 | B.Metayer rush middle for 1 yard gain to the EC 24 |
+| 94 | 2nd and 9 at EC24 | **2nd and 14** at EC24 | S.Lynch pass complete ... for 10 yards to the EC 34 |
+| 95 | 3rd and **−1** at EC34 | **3rd and 4** at EC34 | S.Lynch pass complete ... for 9 yards to the EC 43, 1ST DOWN |
+
+The line to gain is the EC38, 10 yards from the EC28 where the series began.
+Before, it was reset to the EC33 after the false start, so play 94 seemed to
+reach it, and a `new_series` flag went on play 95, which isn't a new series.
+
+**Example: a missing first play, game 6529867, Chapman after an interception**
+
+ncaa.com's lines:
+
+> "1 and  at WTW24" | Chapman drive start at 14:22
+> "2 and  at WTW20" | T.Pacheco rush middle for 2 yards gain to the WHTW18
+
+The 1st-down play is missing from the file; it gained 4 yards (WTW24 to
+WTW20).
+
+| Play | Before | Now |
+|---|---|---|
+| 2 | 2nd and 10 at WTW20 | **2nd and 6** at WTW20 |
+| 3 | 3rd and 8 at WTW18 | **3rd and 4** at WTW18 |
+| 4 | 4th and 13 at WTW23 | **4th and 9** at WTW23 |
+
+**Example: a penalty line with no "NO PLAY", game 6529853, Hanover after a kickoff**
+
+| Play | Before | Now | Text |
+|---|---|---|---|
+| 128 | 1st and 10 at HAN25 | 1st and 10 at HAN25 | PENALTY HAN Holding (D.Grinter) 10 yards from HAN29 to HAN19 |
+| 129 | 1st and 10 at HAN19 | **1st and 16** at HAN19 | pass complete ... for 15 yards to the HAN34 |
+| 130 | 2nd and **−5** at HAN34 | **2nd and 1** at HAN34 | rush middle for 10 yards gain to the HAN44, 1ST DOWN |
+
+ncaa.com's own down agrees: it printed 2nd down at the HAN34.
+
+**How many:** 16 playoff games. 76 rows have a different `distance` and
+`situation`, `new_series` changed on 8 rows, and `situation_suspect` on 52.
+
+**Series exceptions went from 144 to 128.** Many that were labelled "the
+source printed 1st and 10 after a penalty" were really our rebuild. In
+playoff files we compute the distance, so the mistake was ours, not the
+source's. `situation_suspect` rows: 1,312 → 1,260.
+
+One playoff exception is left with the flag off its first row: 6529894. A
+4-yard gain to the NCC23 is followed by "1st and 10 at NCC31", an 8-yard jump
+with nothing to explain it. That's a source error, already `situation_suspect`.
+
+---
+
+## 3. A permanent report for the yards + penalty rule
+
+The rule from section 4 is now checked on every build:
+- **`checks/2025/ball_movement.csv`** lists each play that breaks it, with
+  the ball's move, how far off it is, a cause, and the next situation;
+- **`build_report.md`** has the summary.
+
+| Cause | Plays (2025) |
+|---|---|
+| no penalty (the source's spots jump) | 269 |
+| penalty with spots | 16 |
+| penalty with no yards printed | 15 |
+| penalty with no "from" spot | 7 |
+| offsetting fouls | 5 |
+| **Total** | **312 of 144,181 checked (99.78% hold)** |
+
+**Example of a "no penalty" break: game 6461264, play 52**
+
+> **3rd and 6 at THI44**
+> Shotgun Howard,Na'Jier pass complete short middle to Dunbar,Riley caught at CUW43, for 1 yard to the CUW43 (Beckner,Teddy; Bowman,William).
+> **Next play:** 4th and 5 at CUW43
+
+The text says 1 yard, but the next spot is 13 yards on, from the THI44 to the
+CUW43. The previous play's spot is already off by 3. Both next snaps are
+`situation_suspect`.
+
+A future change that breaks the rule will raise these counts, so check them
+after each rebuild.
+
+---
+
+## 4. Yards and penalty add up to the ball's move
 
 **The rule** (decided by Sam, 2026-11-28). On a play with an accepted
 penalty:
@@ -50,7 +222,7 @@ penalty:
 This makes the two columns usable together. Adding them always gives the real
 field-position change, so nothing is counted twice and nothing is lost.
 
-**How it was found.** A box-score comparison (section 2) showed our rushing
+**How it was found.** A box-score comparison (section 5) showed our rushing
 totals too high in games with penalties. The cause was runs where the offense
 fouled partway through. We counted the whole run, but only the yards up to
 the foul count. Fixing that led to the rule. Each sub-change below is one way
@@ -62,9 +234,13 @@ there's no score or turnover), compare the ball's move with `yards_gained` +
 
 | | Before (release of 2026-11-27) | Now |
 |---|---|---|
-| Plays where the rule holds | 143,722 of 144,186 (99.68%) | **143,868 of 144,186 (99.78%)** |
-| Plays with a penalty that break it | 188 | **42**, all the source's own spot errors |
-| Plays with no penalty that break it | 275 | 276: spot jumps in the source. 193 are already `situation_suspect`; the rest are jumps under 3 yards |
+| Plays where the rule holds | 143,722 of 144,186 (99.68%) | **143,869 of 144,181 (99.78%)** |
+| Plays with a penalty that break it | 188 | **43**, all the source's own spot errors |
+| Plays with no penalty that break it | 275 | 269: spot jumps in the source. Most are already `situation_suspect`; the rest are jumps under 3 yards |
+
+(The "now" numbers are from `ball_movement.csv`, section 3. It picks the
+next snap slightly differently from the first scratch check, hence 144,181
+plays checked, not 144,186.)
 
 **What changed in the data** (against the 2026-11-27 release):
 - `yards_gained`: 332 plays;
@@ -73,7 +249,7 @@ there's no score or turnover), compare the ball's move with `yards_gained` +
 
 Score reconciliation is unchanged (1,262 of 1,263 games).
 
-### 1a. A foul during the play: the play counts up to the foul
+### 4a. A foul during the play: the play counts up to the foul
 
 **The football.** When the offense fouls during a run or catch, for example
 holding or an illegal block downfield, the penalty is marked off from where the
@@ -124,7 +300,7 @@ penalty pushes Eastern back to the F&M45.
 **How many:** 266 plays now count up to the foul (245 runs, 17 catches, 4
 sacks).
 
-### 1b. A foul enforced from the snap: the play counts 0
+### 4b. A foul enforced from the snap: the play counts 0
 
 **The football.** When the offense fouls *behind* the line of scrimmage, the
 penalty is marked off from the line, the spot of the snap, however far the
@@ -189,7 +365,7 @@ count, so `yards_gained` = 0.
 the 332 changes the offense fouled; the other 35 were defensive fouls the
 offense took instead of the play.
 
-### 1c. Both teams' fouls written in one line
+### 4c. Both teams' fouls written in one line
 
 **The problem.** The scorer sometimes writes two teams' fouls with one
 yardage, the two added together. The parser read it as the first team's foul
@@ -244,7 +420,7 @@ text gives only the total.
 **How many:** 31 rows; on every one the next play starts at the penalty's "to"
 spot.
 
-### 1d. A penalty on an incomplete pass: measured from the snap
+### 4d. A penalty on an incomplete pass: measured from the snap
 
 **The problem.** On an incomplete pass `yards_gained` is 0. A penalty marked
 off from somewhere other than the snap then left the rule off by the gap.
@@ -269,7 +445,7 @@ What happened:
 
 **How many:** 15 rows.
 
-### 1e. Intentional grounding: yards from the next play
+### 4e. Intentional grounding: yards from the next play
 
 **The football.** The quarterback, about to be sacked, throws the ball away
 with no receiver near it. The team loses the down, and the ball goes back to
@@ -279,7 +455,7 @@ with no receiver near it. The team loses the down, and the ball goes back to
 
 > PENALTY SFU Intentional Grounding (Whitfield Jr.,Nick).
 
-So `penalty_yards_signed` was NA, and (see 1f) `penalized_team` was NA too.
+So `penalty_yards_signed` was NA, and (see 4f) `penalized_team` was NA too.
 
 **Now:** the yards come from where the next play starts, but only when the
 next play passes three checks:
@@ -342,7 +518,7 @@ and `penalty_play_text` are filled in.
 - 23 are sack lines, with a penalty of 0;
 - 19 are NA.
 
-### 1f. A foul printed with no yards: the team is still recorded
+### 4f. A foul printed with no yards: the team is still recorded
 
 **The problem.** The penalty reader counted a foul only if it had an ending:
 yards, "declined", "offsetting" or ", 1ST DOWN". A foul printed with none was
@@ -350,7 +526,7 @@ dropped, so `penalized_team` was NA even though the text names the team.
 
 **Now:** a clause whose fouls are all one team's, none with an ending, is that
 team's accepted foul with unknown yards. `penalized_team` is filled in, and
-`penalty_yards_signed` stays NA unless 1e fills it. A team code trailing a foul
+`penalty_yards_signed` stays NA unless 4e fills it. A team code trailing a foul
 that has an ending ("15 yards …, 1ST DOWN TAS.") is still not read as a foul.
 
 **Example: Texas Lutheran, play 151**
@@ -372,7 +548,7 @@ that has an ending ("15 yards …, 1ST DOWN TAS.") is still not read as a foul.
 illegal touching, kick-catch interference and offside). Penalty rows with no
 `penalized_team`: 183 before, 0 now.
 
-### 1g. Found and left alone: "from X to X"
+### 4g. Found and left alone: "from X to X"
 
 17 penalty lines print yards but use the same spot after "from" and "to". The
 next play shows the scorer meant different things:
@@ -399,7 +575,7 @@ next play shows the scorer meant different things:
 
 ---
 
-## 2. The box-score check, and why it was dropped
+## 5. The box-score check, and why it was dropped
 
 **The idea.** ncaa.com has a box score (official team totals) for each game.
 Adding up our plays and comparing them with it checks the plays. It was run on
@@ -416,10 +592,10 @@ box-score request.
 | Completions | 105 | |
 | Lost fumbles | 105 | Once counted the box score's way: a muffed punt is the receiver's; a 4th-down fumble the offense keeps is a turnover on downs |
 | Punt yards | 104 | McDaniel twice: our yards match the play text |
-| Penalty yards | 103 | Two-team fouls (led to 1c) |
+| Penalty yards | 103 | Two-team fouls (led to 4c) |
 | Passing yards | 103 | |
 | Interceptions | 100 | All 6 are box-score errors |
-| Rushing yards | 81 (97 with the foul-spot yards) | **Led to 1a** |
+| Rushing yards | 81 (97 with the foul-spot yards) | **Led to 4a** |
 | Third downs | 86–88 | Mostly off by 1 |
 
 **The box scores' own errors.**
@@ -435,7 +611,7 @@ Fixes are checked against the play text and the next play instead.
 
 ---
 
-## 3. Package release
+## 6. Package release
 
 The first version has three functions for users (Sam, 2026-11-27):
 
@@ -457,7 +633,7 @@ change here) has to be uploaded to the GitHub release `pbp_data`.
 
 ---
 
-## 4. The Stagg Bowl's bracket round
+## 7. The Stagg Bowl's bracket round
 
 ncaa.com lists the 2025 Stagg Bowl twice:
 
@@ -473,7 +649,7 @@ one kept game between the same two teams that has no round. Only that line of
 
 ---
 
-## 5. Clock columns renamed
+## 8. Clock columns renamed
 
 For readability (Sam, 2026-11-27). Names only, every value the same.
 
@@ -490,7 +666,7 @@ every play, so the start time is often a range.
 
 ---
 
-## 6. New series and `situation_suspect`
+## 9. New series and `situation_suspect`
 
 **What `new_series` is.** TRUE on the first snap of a new set of downs, after:
 - a kickoff;
@@ -523,14 +699,16 @@ trust them. It covers:
 | | 223 → 207 | Plays with laterals measured net from the snap; playoff files' line to gain after a penalty first down |
 | | 207 → 188 | A change of offense with nothing flagged; double turnovers; blocked kicks recovered past the line |
 | | 188 → 144 | A 1st down nothing explains is a new series (39 rows); three penalty-reading fixes |
+| 2026-11-28 | 144 → 128 | The line to gain in playoff files (section 2) |
 
-So "where did the other 118 go" (262 at the start of 2026-11-25, 144 now):
-they were fixed by the rules above. **All 144 left are inside series with
-`situation_suspect` rows**, so every one is marked in the data.
+So "where did the other 118 go" (262 at the start of 2026-11-25, 144 on
+2026-11-28): they were fixed by the rules above, and section 2 removed 16
+more. **All 128 left are inside series with `situation_suspect` rows**, so
+every one is marked in the data.
 
-### The 144 left, with examples
+### The 128 left, with examples
 
-**105: the play earned a first down, but ncaa.com's next situation isn't one.**
+**104: the play earned a first down, but ncaa.com's next situation isn't one.**
 Example: game 6461550, Gettysburg:
 
 | Play | Situation | Text (short) | `new_series` | `situation_suspect` |
@@ -544,7 +722,8 @@ says 2nd and 10: its down counter skipped the 1st down. `new_series` follows
 the play (TRUE on 192), and 192 onward is `situation_suspect`. The check counts
 two flags in what ncaa.com treats as one series, which makes it an exception.
 
-**14: a fresh 1st and 10 after a dead-ball foul on the offense.** Example:
+**2: a fresh 1st and 10 after a dead-ball foul on the offense** (14 before
+section 2; the other 12 were our playoff rebuild). Example:
 game 6461697, Westfield St.:
 - Play 105 is a punt return for a touchdown, wiped out by Westfield's illegal
   block, which leaves the ball at the WESTFIEL44.
@@ -554,18 +733,22 @@ game 6461697, Westfield St.:
 
 It is marked `situation_suspect` from 107.
 
-**25 unexplained:**
-- 13 spot jumps with no play or penalty to explain them (a missing line);
-- 8 fresh 1st and 10s after a 1st down with no cause in the text;
-- **4 flags on the wrong row in playoff games** after a kickoff-return penalty
-  row. This is our bug, not yet fixed (see 8).
+**22 unexplained:**
+- spot jumps with no play or penalty to explain them (a missing line);
+- fresh 1st and 10s after a 1st down with no cause in the text;
+- one flag off its series' first row, 6529894 (a source spot jump, see
+  section 2).
+
+The 4 "flags on the wrong row" in playoff games, listed as our bug before,
+were the line-to-gain rebuild; 3 are fixed (section 2).
 
 Example of an unexplained one, game 6461294, Hampden-Sydney: a pass
 interference on 1st and 10 moves HSC back 15. The next play reads "1st and 25
 at DVU47", but by the yards it should be 1st and 25 at HSC47. It is
 `situation_suspect` from there.
 
-**Today's rebuild:** one more `situation_suspect` row (1,311 → 1,312). Game
+**The yards fix (section 4a):** one more `situation_suspect` row (1,311 →
+1,312), later 1,260 after section 2. Game
 6461802, Lewis & Clark:
 
 > **2nd and 10 at Pirate43**
@@ -578,7 +761,7 @@ it's caught as a contradiction.
 
 ---
 
-## 7. Checks after the final rebuild
+## 10. Checks after the final rebuild
 
 Run with `OFFLINE=1 Rscript scripts/build_season.R 2025`, then
 `devtools::test()` and `devtools::check()`.
@@ -587,28 +770,30 @@ Run with `OFFLINE=1 Rscript scripts/build_season.R 2025`, then
 |---|---|
 | Games built | 1,263 of 1,263 |
 | Score reconciliation | 1,262 of 1,263 (CWRU at Rowan, a source gap) |
-| Series exceptions | 144 of 70,842 series, all inside `situation_suspect` series |
-| `situation_suspect` rows | 1,312 |
-| Yards + penalty = ball's move | 99.78%; penalty breaks 42, all source |
+| Series exceptions | 128 of 70,824 series, all inside `situation_suspect` series |
+| `situation_suspect` rows | 1,260 |
+| Yards + penalty = ball's move (`ball_movement.csv`) | 143,869 of 144,181 (99.78%); penalty breaks 43, all source |
+| Kickoffs where the clues disagree | 100: 90 right as decided, 8 fixed by the landing spot, 2 in question |
 | Clock ranges | 0 problems |
 | Conferences | 0 mismatches |
 | Unclassified rows, failed builds | 0 |
 | Penalty rows with no team | 0 |
-| Tests | 21,729 pass, 1 skipped |
+| Tests | 21,733 pass, 1 skipped |
 | `devtools::check()` | 0 errors, 0 warnings, 0 notes |
 
 ---
 
-## 8. Still open
+## 11. Still open
 
-1. **4 series flags on the wrong row (our bug).** In playoff games, a
-   kickoff-return penalty row ("PENALTY HAN Holding 10 yards from HAN29 to
-   HAN19") pulls the `new_series` flag onto the wrong row.
-2. **100 kickoffs where the clues disagree on who kicked.** The file's header
-   line and the game situation ("after a score, the scorer kicks") disagree.
-   The code picks one; the list is in `kickoff_possession.csv`, not yet
-   reviewed.
-3. **A permanent report for the yards + penalty rule**, so a future change that
-   breaks it shows up.
-4. **Upload the release file** to GitHub (needs Sam), then test the package from
+Fixed on 2026-11-28: the wrong-row series flags (section 2), the kickoffs
+(section 1), and the ball-movement report (section 3).
+
+1. **Upload the release file** to GitHub (needs Sam), then test the package from
    a fresh install.
+2. **Two kickoffs in question** (section 1): 6461968 and 6529897, probably a
+   play missing from the file.
+3. **Source errors left as they are:**
+   - the 312 `ball_movement.csv` breaks;
+   - 19 grounding plays with no yards (section 4e);
+   - the two "from X to X" plays (section 4g);
+   - the 128 series exceptions (section 9).

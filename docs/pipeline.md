@@ -114,6 +114,7 @@ Run on every build; reports in `checks/{season}/`. 2025 results:
 | `conference_check.csv` | Each game's conference columns and `conference_game` (same conference, regular season). | |
 | `first_downs.md` | Series formed from the situation alone (`segment_series()`). Each must have exactly one `new_series` row, on its first snap row. Also: counts by cause and edge cases. | 144 exceptions in 70,840 series (0.2%), all `situation_suspect` (see Known issues). |
 | `kickoff_possession.csv` | Each kickoff's kicking and receiving team, the rule that decided it, and any disagreement. | |
+| `ball_movement.csv` | Plays where `yards_gained` + `penalty_yards_signed` isn't the ball's move to the next snap (same offense, no score / turnover / "NO PLAY"), with a cause. Summary in `build_report.md`. | Only source spot errors. 2025: 312 of 144,181 plays (269 with no penalty, the source's spots jumping; 43 with a penalty, each a spot the source gets wrong). |
 | `clock_bounds.csv` | No missing or inverted clock range in regulation, and `clock_start` inside its range. | Empty. |
 | `end_state.csv` | Every change of possession with the next snap's own down / distance / yards to goal, labeled by team. | |
 
@@ -124,24 +125,23 @@ run over every built game: score reconciliation, the clock invariants, and
 ## Known issues
 
 - **Unclassified rows:** none in 2025.
-- **First-down series exceptions:** 144 of 70,840 series (0.2%) in
+- **First-down series exceptions:** 128 of 70,824 series (0.2%) in
   `first_downs.md` don't have exactly one `new_series` flag on their first
-  snap (477 before the 2026-11-17 fixes, 262 before the 2026-11-25 ones;
-  see the CHANGELOG). By cause:
-  - 105: the play earned a first down (its "1ST DOWN" text or its yardage)
+  snap (477 before the 2026-11-17 fixes, 262 before the 2026-11-25 ones,
+  144 before the 2026-11-28 playoff line-to-gain fix; see the CHANGELOG and
+  `walkthrough.md` section 9). All 128 are in series with
+  `situation_suspect` rows. By cause:
+  - 104: the play earned a first down (its "1ST DOWN" text or its yardage)
     but the next situation reads 2nd or 3rd down: ncaa.com's down counter
     skipped the 1st down, or it dropped a 1st-down play that gained nothing.
     The flag follows the play; the rows are `situation_suspect`.
-  - 14: after a false start, delay of game or illegal substitution on 1st
-    down, ncaa.com prints 1st and 10 again instead of 1st and 15. The rows
-    are `situation_suspect`.
-  - 13: spot jumps with no play or penalty to explain them (a line is
-    missing). Source.
-  - 8: a fresh 1st and 10 after a 1st down with no cause in the text.
-    Source.
-  - 4: flag on the wrong row in playoff games, after a kickoff-return
-    penalty row ("PENALTY HAN Holding 10 yards from HAN29 to HAN19"). Not
-    yet fixed.
+  - 2: after a dead-ball foul on the offense, ncaa.com prints 1st and 10
+    again instead of a longer distance. `situation_suspect`.
+  - 22: spot jumps or fresh 1st and 10s with nothing in the text to explain
+    them (a missing line). Source.
+- **Kickoffs in question:** 2 (6461968, 6529897) where the kicker's name
+  and the landing spot agree on the receiver but the other team snaps
+  next; probably a missing play. Left as decided.
 - **Added tries:** 2,232 tries in 924 of the 2025 games have no line on
   ncaa.com and are added, labelled in `play_text` ("[added by d3ballR:
   ...]"): 2,013 proved by the running score, 218 (no running score) by

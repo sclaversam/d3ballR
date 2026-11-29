@@ -12,6 +12,9 @@
 #'   own down / distance / yards to goal, and its team and text. The
 #'   `next_*` values are from the next snap's offense view, so across a
 #'   change of possession they are measured toward the other end zone.
+#' - `ball_movement.csv`: the plays where `yards_gained` +
+#'   `penalty_yards_signed` isn't the ball's move to the next snap (see
+#'   [ball_movement_breaks()]).
 #' - `clock_bounds.csv`: any regulation row whose `clock_start_at_most` /
 #'   `clock_start_at_least` is NA, max < min, or `clock_start` (when known) falls
 #'   outside them (should be
@@ -60,6 +63,8 @@ write_pbp_checks <- function(games, check_dir = "checks") {
       play_text = g$play_text[change], next_play_text = g$play_text[nxt][change]
     )
   }))
+
+  reports$ball_movement <- do.call(rbind, lapply(games, ball_movement_breaks))
 
   b <- dplyr::bind_rows(games)
   reg <- b$period <= 4L  # overtime is untimed: clock columns NA by design
@@ -242,4 +247,60 @@ write_first_down_report <- function(built, check_dir) {
   )
   writeLines(out, file.path(check_dir, "first_downs.md"))
   invisible(list(counts = counts, violations = viol, outside = out_flagged, multi = multi))
+}
+
+#' Snaps the ball-movement rule can be checked on
+#'
+#' The same offense snaps next, and nothing else moves the ball: no score,
+#' no turnover, no "NO PLAY", and both snaps have a spot.
+#'
+#' @param g One built game (data frame, with the `next_snap` attribute).
+#' @return Logical vector, one per row.
+#' @keywords internal
+ball_movement_checked <- function(g) {
+  nxt <- attr(g, "next_snap")
+  ok <- !is.na(nxt) & g$scrimmage_play & !g$touchdown & !g$turnover & !g$penalty_no_play &
+    !is.na(g$yards_gained) & !is.na(g$yards_to_goal)
+  ok[ok] <- !is.na(g$yards_to_goal[nxt[ok]]) & g$pos_team[nxt[ok]] %in% g$pos_team[ok] &
+    g$pos_team[nxt[ok]] == g$pos_team[ok]
+  ok
+}
+
+#' Plays where the yards and the penalty don't add up to the ball's move
+#'
+#' The rule (`docs/schema.md`): on a snap, `yards_gained` +
+#' `penalty_yards_signed` is how far the ball moved, from this snap to the
+#' next. Checked where the same offense snaps next and nothing else moves
+#' the ball: no score, no turnover, no "NO PLAY". A break is either a spot
+#' the source gets wrong or a parsing error; `cause` sorts them:
+#' "no penalty" (the source's spots jump; `situation_suspect` on the next
+#' snap is TRUE when it is 3+ yards), "penalty with no yards printed",
+#' "offsetting fouls", "penalty with no 'from' spot", "penalty with spots".
+#' 2025: 312 of 144,181 plays; every one with a penalty is a source spot error.
+#'
+#' @param g One built game (data frame, with the `next_snap` attribute).
+#' @return A data frame, one row per break: `game_id`, `play_index`,
+#'   `situation`, `yards_to_goal`, `yards_gained`, `penalty_yards_signed`,
+#'   `ball_moved`, `off_by`, `cause`, `next_situation`,
+#'   `next_situation_suspect`, `play_text`.
+#' @keywords internal
+ball_movement_breaks <- function(g) {
+  nxt <- attr(g, "next_snap")
+  ok <- ball_movement_checked(g)
+  moved <- rep(NA_integer_, nrow(g))
+  moved[ok] <- g$yards_to_goal[ok] - g$yards_to_goal[nxt[ok]]
+  sum_ <- g$yards_gained + dplyr::coalesce(g$penalty_yards_signed, 0L)
+  bad <- which(ok & sum_ != moved)
+  pen <- g$penalty_flag & !(g$penalty_declined %in% TRUE)
+  cl <- dplyr::coalesce(g$penalty_play_text, "")
+  cause <- ifelse(!pen, "no penalty",
+           ifelse(is.na(g$penalty_yards_signed), "penalty with no yards printed",
+           ifelse(stringr::str_detect(cl, stringr::regex("off-?setting", ignore_case = TRUE)), "offsetting fouls",
+           ifelse(!stringr::str_detect(cl, "yards? from"), "penalty with no 'from' spot", "penalty with spots"))))
+  data.frame(game_id = g$game_id[bad], play_index = g$play_index[bad], situation = g$situation[bad],
+             yards_to_goal = g$yards_to_goal[bad], yards_gained = g$yards_gained[bad],
+             penalty_yards_signed = g$penalty_yards_signed[bad], ball_moved = moved[bad],
+             off_by = moved[bad] - sum_[bad], cause = cause[bad],
+             next_situation = g$situation[nxt[bad]], next_situation_suspect = g$situation_suspect[nxt[bad]],
+             play_text = g$play_text[bad])
 }

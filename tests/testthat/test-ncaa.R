@@ -406,3 +406,27 @@ test_that("placeholder_bracket_round carries a round only to one postseason game
   # a placeholder with no round changes nothing
   expect_equal(placeholder_bracket_round(sb, transform(ph, bracket_round = "")), c("", "1", ""))
 })
+
+test_that("a series opening with a no-play foul keeps its line to gain (tournament format, 6529890)", {
+  lines <- data.frame(
+    period = 1L,
+    team_id = c("1", "1", "2", "2", "2", "2"),
+    clock = NA_character_,
+    drive_text = c("3 and  at SAL30", "4 and  at SAL25", "1 and  at EC28", "1 and  at EC23", "2 and  at EC24", "3 and  at EC34"),
+    home_score = 0L, visitor_score = 0L,
+    text = c("N.Christenson rush for 5 yards loss to the SAL25.",
+             "N.Christenson punt 47 yards to the EC 28",
+             "PENALTY EC False Start (D.Sydney) 5 yards from EC 28 to EC 23. NO PLAY",
+             "B.Metayer rush middle for 1 yard gain to the EC 24",
+             "S.Lynch pass complete short middle to J.Carrara caught at EC 28, for 10 yards to the EC 34",
+             "S.Lynch pass complete short right to J.Little caught at EC 40, for 9 yards to the EC 43, 1ST DOWN"))
+  teams <- data.frame(team_id = c("1", "2"), name = c("Salisbury", "Endicott"), ncaa_home = c(TRUE, FALSE))
+  tab <- ncaa_play_table(lines, teams)
+  sit <- tab$situation[match(lines$text[3:6], tab$play)]
+  # the line to gain is the EC38, from the 1st and 10 at the EC28 the foul replays
+  expect_equal(sit, c("1st and 10 at EC28", "1st and 15 at EC23", "2nd and 14 at EC24", "3rd and 4 at EC34"))
+  # a line that is only a penalty, without "NO PLAY", is no snap either (6529853)
+  lines$text[3] <- "PENALTY EC Holding (D.Sydney) 5 yards from EC 28 to EC 23"
+  tab <- ncaa_play_table(lines, teams)
+  expect_equal(tab$situation[match(lines$text[4], tab$play)], "1st and 15 at EC23")
+})

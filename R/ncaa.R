@@ -958,7 +958,10 @@ ncaa_play_table <- function(lines, teams, final_total = NULL, scoring = NULL) {
       # a replay of the same 1st down after a no-play penalty keeps the line
       # to gain, unless the penalty awarded a first down ("Pass Interference
       # ... 1ST DOWN. NO PLAY", 6529887): that is a new series
-      no_play_prev <- !is.na(prev) && stringr::str_detect(txt[prev], stringr::regex("NO PLAY", ignore_case = TRUE)) &&
+      # (a line that is only a penalty has no snap either, "NO PLAY" or not:
+      # "PENALTY HAN Holding 10 yards from HAN29 to HAN19" after a kickoff,
+      # 6529853; see is_no_play())
+      no_play_prev <- !is.na(prev) && is_no_play(txt[prev]) &&
         !stringr::str_detect(txt[prev], stringr::regex("1ST DOWN", ignore_case = TRUE))
       new_series <- is.na(prev) || lines$team_id[i] != lines$team_id[prev] ||
         (dt$down[i] == 1L && !(dt$down[prev] %in% 1L && no_play_prev))
@@ -966,7 +969,11 @@ ncaa_play_table <- function(lines, teams, final_total = NULL, scoring = NULL) {
       if (need[i] && !is.na(ltg) && !is.na(ytg[i])) {
         dist[i] <- if (ltg == 0L) "Goal" else as.character(ytg[i] - ltg)
       }
-      if (is_snap[i]) prev <- i
+      # a penalty row with a down counts as the row before, so a series that
+      # opens with a no-play foul ("PENALTY EC False Start ... from EC 28 to
+      # EC 23. NO PLAY" after a punt, 6529890) keeps the line to gain its
+      # 1st and 10 set: the snap after it is 1st and 15, not a new 1st and 10
+      if (is_snap[i] || !is.na(dt$down[i])) prev <- i
     }
   }
 
