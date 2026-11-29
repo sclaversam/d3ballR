@@ -31,8 +31,11 @@
 #'
 #' @param season Season year (the fall it starts in: 2025 for 2025-26).
 #' @param teams Team names to filter to, as ncaa.com spells them
-#'   ("Carnegie Mellon", "Trinity (TX)"; see [load_d3_games()]), or NULL
-#'   for every game.
+#'   ("Carnegie Mellon", "Trinity (TX)"; see [load_d3_games()]), or NULL.
+#' @param conference Conferences to filter to, by name or code
+#'   ("Centennial Conference" or "CC"): every game of their teams, as in
+#'   [load_d3_pbp()]. With `teams` too, games matching either; with
+#'   neither, every game.
 #' @param max_requests Maximum new requests to ncaa.com in this call.
 #' @param delay Seconds between requests (at least 6 is polite).
 #' @param out_dir Folder to also write one CSV per game to, or NULL for
@@ -44,9 +47,10 @@
 #' @examples
 #' \dontrun{
 #' cmu <- build_season(2025, teams = "Carnegie Mellon")
+#' cc <- build_season(2025, conference = "CC")  # about 60 requests
 #' }
 #' @export
-build_season <- function(season, teams = NULL, max_requests = Inf, delay = 6,
+build_season <- function(season, teams = NULL, conference = NULL, max_requests = Inf, delay = 6,
                          out_dir = NULL, check_dir = NULL) {
   reset_fetch_state()
   old <- options(d3ballR.delay = delay, d3ballR.max_requests = max_requests)
@@ -61,8 +65,12 @@ build_season <- function(season, teams = NULL, max_requests = Inf, delay = 6,
 
   # the game list: ncaa.com's scoreboards (game_id = contest id)
   idx <- ncaa_season_games(season)
-  if (!is.null(teams)) check_team_names(teams, c(idx$home, idx$away))
-  in_scope <- !is.na(idx$game_id) & (is.null(teams) | idx$home %in% teams | idx$away %in% teams)
+  # conferences come from the same (cached) scoreboards, so nothing more is fetched
+  conf <- ncaa_conference_table(season, idx)
+  idx_conf <- idx
+  idx_conf$home_team_conference <- conf$table$conference[match(idx$home, conf$table$team)]
+  idx_conf$away_team_conference <- conf$table$conference[match(idx$away, conf$table$team)]
+  in_scope <- !is.na(idx$game_id) & keep_games(idx_conf, teams, conference)
   existing <- if (is.null(out_dir)) character() else sub("\\.csv$", "", list.files(out_dir, pattern = "\\.csv$"))
   games <- idx[in_scope | idx$game_id %in% existing, ]
   message(season, ": ", nrow(games), " games in scope (", sum(games$game_id %in% existing), " already built)")
@@ -71,13 +79,13 @@ build_season <- function(season, teams = NULL, max_requests = Inf, delay = 6,
   # games ncaa.com can't give, built from a stats.ncaa.org page saved by hand
   stats_games <- stats_ncaa_games(season, idx)
   prefetch_ncaa_games(contests$contest[contests$game_id %in% games$game_id & !contests$game_id %in% names(stats_games)])
-  conf <- ncaa_conference_table(season, idx)
   loader <- function(id) {
     if (id %in% names(stats_games)) fetch_stats_ncaa_game(id, stats_games[[id]], idx) else fetch_ncaa_game(id, contests, idx)
   }
   built <- build_all_pbp(games$game_id, out_dir = out_dir, check_dir = check_dir, conf = conf,
                          loader = loader, season = season, index = idx)
-  write_build_report(season, teams, games, built, conf, check_dir, out_dir = out_dir, stats_games = stats_games)
+  write_build_report(season, c(teams, if (!is.null(conference)) paste0(match_conferences(conference), " teams")),
+                     games, built, conf, check_dir, out_dir = out_dir, stats_games = stats_games)
   write_first_down_report(built, check_dir)
   if (keep_checks) message("Reports: ", file.path(check_dir, "build_report.md"))
   pbp <- tibble::as_tibble(dplyr::bind_rows(unname(built)))

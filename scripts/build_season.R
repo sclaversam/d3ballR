@@ -24,21 +24,10 @@ opt <- function(name) {
 }
 if (nzchar(Sys.getenv("OFFLINE"))) options(d3ballR.offline = TRUE)
 
-code <- opt("--conference")
-# conference members: the team-to-conference table read off ncaa.com's
-# scoreboards (data-raw/ncaa/{season}_conferences.csv)
-members <- function(code) {
-  f <- file.path("data-raw", "ncaa", paste0(season, "_conferences.csv"))
-  if (!file.exists(f)) ncaa_conference_table(season, ncaa_season_games(season))
-  tab <- utils::read.csv(f, na.strings = "")
-  hit <- tab$team[tab$conference_code %in% code]
-  if (!length(hit)) stop("No teams with conference code ", code, " in ", f)
-  hit
-}
-teams <- if (is.null(code)) NULL else members(code)
+conference <- opt("--conference")  # a name or code, e.g. CC
 max_requests <- if (is.null(opt("--max-requests"))) Inf else as.numeric(opt("--max-requests"))
 delay <- if (is.null(opt("--delay"))) 6 else as.numeric(opt("--delay"))
 
-build_season(season, teams = teams, max_requests = max_requests, delay = delay,
+build_season(season, conference = conference, max_requests = max_requests, delay = delay,
              out_dir = file.path("pbp", season), check_dir = file.path("checks", season))
 cat(readLines(file.path("checks", season, "build_report.md")), sep = "\n")

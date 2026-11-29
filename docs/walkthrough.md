@@ -21,6 +21,7 @@ build after the last change (2026-11-28). The short history is in
 
 **Contents**
 
+0. [A `conference` argument in the three user functions](#0-a-conference-argument-in-the-three-user-functions)
 1. [Kickoffs decided by where the ball landed](#1-kickoffs-decided-by-where-the-ball-landed)
 2. [The line to gain in playoff files](#2-the-line-to-gain-in-playoff-files)
 3. [A permanent report for the yards + penalty rule](#3-a-permanent-report-for-the-yards--penalty-rule)
@@ -39,6 +40,47 @@ build after the last change (2026-11-28). The short history is in
 9. [New series and situation_suspect](#9-new-series-and-situation_suspect)
 10. [Checks after the final rebuild](#10-checks-after-the-final-rebuild)
 11. [Still open](#11-still-open)
+
+---
+
+## 0. A `conference` argument in the three user functions
+
+**The change** (Sam, 2026-11-29): all three user functions can pick games by
+conference, as well as by team.
+
+```r
+load_d3_pbp(2025, conference = "CC")            # or "Centennial Conference"
+load_d3_games(2025, conference = c("CC", "MAC"))
+build_season(2025, conference = "CC")            # fetches only those games
+```
+
+**What counts as a conference's games** (Sam chose option A): every game
+involving a team of the conference, including non-conference and playoff
+games. For the 2025 Centennial:
+- **A, every game of its teams:** 60 games.
+- **B, games between two Centennial teams:** 28. You get these from A in
+  one line:
+  ```r
+  cc <- load_d3_pbp(2025, conference = "CC")
+  cc[cc$conference_game, ]
+  ```
+
+**Details:**
+- **Names:** a name or code works, in any capitalisation. A misspelling gets
+  a suggestion: `"Centenial Conference"` gives *did you mean "Centennial
+  Conference"?*
+- **With `teams`:** games matching either are kept.
+- **Membership:** it comes from that season's conference table, so a team
+  that switches conferences is counted correctly each year.
+- **`build_season()`:** it reads the conference table first, from the
+  cached scoreboards (no extra requests), then fetches only those games.
+  About 60 requests for the Centennial, against about 1,300 for the season.
+
+**How it was checked:**
+- `build_season(2025, conference = "CC")` from the cache built 60 games and
+  9,815 plays, identical to their rows in the release file;
+- the full rebuild changed nothing;
+- the new tests pass.
 
 ---
 

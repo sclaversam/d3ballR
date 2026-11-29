@@ -13,7 +13,7 @@ definitions are in [`schema.md`](schema.md).
   both sites.
 - **Tests:** the test suite passes.
 - **Generic:** nothing in `R/` assumes a team or season. A conference's
-  games are `build_season(2025, teams = <its members>)`.
+  games are `build_season(2025, conference = "CC")`.
 
 ## Running it
 
@@ -24,9 +24,7 @@ used until 2026-11-08), set `options(d3ballR.ncaa_api =
 
 ```r
 devtools::load_all()
-conf <- read.csv("data-raw/ncaa/2025_conferences.csv")
-cc <- conf$team[conf$conference_code %in% "CC"]
-build_season(2025, teams = cc, out_dir = "pbp/2025", check_dir = "checks/2025")  # one conference
+build_season(2025, conference = "CC", out_dir = "pbp/2025", check_dir = "checks/2025")  # every Centennial team's games
 build_season(2025, out_dir = "pbp/2025", check_dir = "checks/2025")              # every 2025 game
 build_season(2025, max_requests = 100, out_dir = "pbp/2025", check_dir = "checks/2025")
 ```

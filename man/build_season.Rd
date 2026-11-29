@@ -7,6 +7,7 @@
 build_season(
   season,
   teams = NULL,
+  conference = NULL,
   max_requests = Inf,
   delay = 6,
   out_dir = NULL,
@@ -17,8 +18,12 @@ build_season(
 \item{season}{Season year (the fall it starts in: 2025 for 2025-26).}
 
 \item{teams}{Team names to filter to, as ncaa.com spells them
-("Carnegie Mellon", "Trinity (TX)"; see \code{\link[=load_d3_games]{load_d3_games()}}), or NULL
-for every game.}
+("Carnegie Mellon", "Trinity (TX)"; see \code{\link[=load_d3_games]{load_d3_games()}}), or NULL.}
+
+\item{conference}{Conferences to filter to, by name or code
+("Centennial Conference" or "CC"): every game of their teams, as in
+\code{\link[=load_d3_pbp]{load_d3_pbp()}}. With \code{teams} too, games matching either; with
+neither, every game.}
 
 \item{max_requests}{Maximum new requests to ncaa.com in this call.}
 
@@ -68,5 +73,6 @@ from stats.ncaa.org pages saved by hand (\code{\link[=stats_ncaa_games]{stats_nc
 \examples{
 \dontrun{
 cmu <- build_season(2025, teams = "Carnegie Mellon")
+cc <- build_season(2025, conference = "CC")  # about 60 requests
 }
 }

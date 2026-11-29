@@ -19,8 +19,13 @@
 #' @param seasons Season years (the fall the season starts in). Released so
 #'   far: 2025.
 #' @param teams Team names to keep games of, as ncaa.com spells them
-#'   ("Carnegie Mellon", "Trinity (TX)"; see [load_d3_games()]), or NULL
-#'   for every game.
+#'   ("Carnegie Mellon", "Trinity (TX)"; see [load_d3_games()]), or NULL.
+#' @param conference Conferences to keep games of, by name or code
+#'   ("Centennial Conference" or "CC"; see `inst/extdata/conference_names.csv`),
+#'   or NULL. Every game involving a team of the conference is kept,
+#'   non-conference and playoff games included; `conference_game` picks out
+#'   the conference games. With `teams` too, games matching either are kept.
+#'   With neither, every game.
 #' @param refresh Download again even if a copy is saved (to pick up a
 #'   corrected release).
 #' @return A tibble, one row per play.
@@ -28,15 +33,13 @@
 #' \dontrun{
 #' pbp <- load_d3_pbp(2025)
 #' cmu <- load_d3_pbp(2025, teams = "Carnegie Mellon")
+#' cc <- load_d3_pbp(2025, conference = "CC")
+#' cc[cc$conference_game, ]  # Centennial conference games only
 #' }
 #' @export
-load_d3_pbp <- function(seasons = 2025, teams = NULL, refresh = FALSE) {
+load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh = FALSE) {
   pbp <- tibble::as_tibble(dplyr::bind_rows(lapply(seasons, function(s) readRDS(release_file(paste0("pbp_", s, ".rds"), s, refresh)))))
-  if (!is.null(teams)) {
-    check_team_names(teams, c(pbp$home, pbp$away))
-    pbp <- pbp[pbp$home %in% teams | pbp$away %in% teams, , drop = FALSE]
-  }
-  pbp
+  pbp[keep_games(pbp, teams, conference), , drop = FALSE]
 }
 
 #' Load a season's Division III game list
@@ -48,6 +51,8 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, refresh = FALSE) {
 #' with [build_season()] is read from where that saved it.
 #'
 #' @param seasons Season years.
+#' @param teams,conference Keep only the games of these teams or of these
+#'   conferences' teams, as in [load_d3_pbp()]; NULL for every game.
 #' @return A tibble: `game_id` (ncaa.com's contest id), `season`,
 #'   `game_date`, `week` (ncaa.com's scoreboard week), `season_type`
 #'   ("regular" or "postseason"), `bracket_round` (NCAA tournament round,
@@ -57,9 +62,10 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, refresh = FALSE) {
 #' @examples
 #' games <- load_d3_games(2025)
 #' games[games$bracket_round %in% 6, ]  # the Stagg Bowl
+#' load_d3_games(2025, conference = "CC")  # every Centennial team's games
 #' @export
-load_d3_games <- function(seasons = 2025) {
-  dplyr::bind_rows(lapply(seasons, function(s) {
+load_d3_games <- function(seasons = 2025, teams = NULL, conference = NULL) {
+  g <- dplyr::bind_rows(lapply(seasons, function(s) {
     g <- utils::read.csv(game_list_file(s, "games"), colClasses = c(game_id = "character"), na.strings = "")
     conf <- utils::read.csv(game_list_file(s, "conferences"), na.strings = "")
     g$bracket_round <- suppressWarnings(as.integer(g$bracket_round))
@@ -69,6 +75,65 @@ load_d3_games <- function(seasons = 2025) {
                             "home", "away", "home_score", "away_score",
                             "home_team_conference", "away_team_conference")])
   }))
+  g[keep_games(g, teams, conference), , drop = FALSE]
+}
+
+#' Which games to keep for a `teams` / `conference` filter
+#'
+#' A game is kept when one of its teams is in `teams`, or one of its teams'
+#' conferences is in `conference` (meaning "every game of the conference's
+#' teams", decided by Sam, 2026-11-28). With neither, every game. Unknown
+#' team or conference names stop with suggestions ([check_team_names()],
+#' [match_conferences()]).
+#'
+#' @param games A data frame with `home`, `away`, `home_team_conference`,
+#'   `away_team_conference` (the game list, or play-by-play).
+#' @param teams Team names, or NULL.
+#' @param conference Conference names or codes, or NULL.
+#' @return Logical vector, one per row.
+#' @keywords internal
+keep_games <- function(games, teams = NULL, conference = NULL) {
+  if (is.null(teams) && is.null(conference)) return(rep(TRUE, nrow(games)))
+  keep <- rep(FALSE, nrow(games))
+  if (!is.null(teams)) {
+    check_team_names(teams, c(games$home, games$away))
+    keep <- keep | games$home %in% teams | games$away %in% teams
+  }
+  if (!is.null(conference)) {
+    full <- match_conferences(conference)
+    in_conf <- games$home_team_conference %in% full | games$away_team_conference %in% full
+    none <- full[!full %in% c(games$home_team_conference, games$away_team_conference)]
+    if (length(none)) stop("No games for: ", paste0("\"", none, "\"", collapse = ", "), ".", call. = FALSE)
+    keep <- keep | in_conf
+  }
+  keep
+}
+
+#' Turn conference names or codes into full conference names
+#'
+#' Accepts the name ("Centennial Conference") or the code ("CC"), any
+#' capitalisation, from `inst/extdata/conference_names.csv`.
+#'
+#' @param conference Character vector of names or codes.
+#' @return The full names, as in the `home_team_conference` /
+#'   `away_team_conference` columns.
+#' @keywords internal
+match_conferences <- function(conference) {
+  tab <- utils::read.csv(d3_extdata("conference_names.csv"), na.strings = "")
+  tab <- unique(tab[!is.na(tab$conference), c("conference", "conference_code")])
+  hit <- dplyr::coalesce(match(tolower(conference), tolower(tab$conference)),
+                         match(tolower(conference), tolower(tab$conference_code)))
+  bad <- conference[is.na(hit)]
+  if (length(bad)) {
+    hints <- vapply(bad, function(b) {
+      close <- tab$conference[agrepl(b, tab$conference, ignore.case = TRUE, max.distance = 0.2) |
+                                grepl(tolower(b), tolower(tab$conference), fixed = TRUE)]
+      if (length(close)) paste0(" (did you mean ", paste0("\"", utils::head(close, 4), "\"", collapse = ", "), "?)") else ""
+    }, character(1))
+    stop("Unknown conference: ", paste0("\"", bad, "\"", hints, collapse = "; "),
+         ". Use a name or code from: ", paste(sort(tab$conference_code), collapse = ", "), ".", call. = FALSE)
+  }
+  unique(tab$conference[hit])
 }
 
 #' Where a season's game list or conference table is

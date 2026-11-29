@@ -5,6 +5,24 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## `conference` argument in the three user functions
+
+Decided by Sam (2026-11-28): `load_d3_pbp()`, `load_d3_games()` and
+`build_season()` take `conference`, a name or code ("Centennial
+Conference" or "CC", any capitalisation). It keeps every game a
+conference's teams played, non-conference and playoff games included (the
+Centennial's 2025: 60 games; its 28 conference games are
+`conference_game`). With `teams` too, games matching either are kept. A
+misspelled name gets a suggestion. `load_d3_games()` also gets `teams`.
+`build_season()` reads the conference table before choosing games (from
+the cached scoreboards, so no new requests); `build_season(2025,
+conference = "CC")` from the cache gives 60 games identical to their rows
+in the release file. New internal `keep_games()` and `match_conferences()`.
+`scripts/build_season.R --conference CC` passes it straight through. No
+output changed. In `build_season()`, `conference` comes right after
+`teams`, so `max_requests`, `delay`, `out_dir` and `check_dir` should be
+named.
+
 ## Kickoffs by where the ball landed; the line to gain in playoff files; a ball-movement report
 
 Asked by Sam (2026-11-28). Worked examples: [`walkthrough.md`](walkthrough.md)

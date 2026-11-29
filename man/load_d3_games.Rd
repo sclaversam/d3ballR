@@ -4,10 +4,13 @@
 \alias{load_d3_games}
 \title{Load a season's Division III game list}
 \usage{
-load_d3_games(seasons = 2025)
+load_d3_games(seasons = 2025, teams = NULL, conference = NULL)
 }
 \arguments{
 \item{seasons}{Season years.}
+
+\item{teams, conference}{Keep only the games of these teams or of these
+conferences' teams, as in \code{\link[=load_d3_pbp]{load_d3_pbp()}}; NULL for every game.}
 }
 \value{
 A tibble: \code{game_id} (ncaa.com's contest id), \code{season},
@@ -27,4 +30,5 @@ with \code{\link[=build_season]{build_season()}} is read from where that saved i
 \examples{
 games <- load_d3_games(2025)
 games[games$bracket_round \%in\% 6, ]  # the Stagg Bowl
+load_d3_games(2025, conference = "CC")  # every Centennial team's games
 }

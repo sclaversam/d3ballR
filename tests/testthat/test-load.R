@@ -49,3 +49,34 @@ test_that("release_file downloads once, then reads the saved copy; 404 says to b
   expect_equal(calls, 2L)
   expect_error(suppressMessages(release_file("pbp_1999.rds", 1999)), "Build it with build_season\\(1999\\)")
 })
+
+test_that("conference filter: name or code, every game of the conference's teams", {
+  expect_equal(match_conferences(c("CC", "centennial conference")), "Centennial Conference")
+  expect_error(match_conferences("Centenial Conference"), "did you mean \"Centennial Conference\"")
+  expect_error(match_conferences("XYZ"), "Use a name or code from: .*CC")
+  withr::local_options(d3ballR.dir = withr::local_tempdir())
+  cc <- load_d3_games(2025, conference = "CC")
+  expect_equal(nrow(cc), 60)
+  expect_true(all(cc$home_team_conference %in% "Centennial Conference" | cc$away_team_conference %in% "Centennial Conference"))
+  # with teams too: either
+  both <- load_d3_games(2025, teams = "Carnegie Mellon", conference = "CC")
+  expect_true(all(cc$game_id %in% both$game_id))
+  expect_true(any(both$home == "Carnegie Mellon" | both$away == "Carnegie Mellon"))
+  expect_equal(nrow(load_d3_games(2025)), 1263)
+  g <- data.frame(home = c("A", "B"), away = c("C", "D"), home_team_conference = c("Centennial Conference", NA),
+                  away_team_conference = NA)
+  expect_equal(keep_games(g, conference = "CC"), c(TRUE, FALSE))
+  expect_equal(keep_games(g, teams = "D", conference = "CC"), c(TRUE, TRUE))
+  expect_error(keep_games(g, conference = "MAC"), "No games for: \"Middle Atlantic")
+})
+
+test_that("load_d3_pbp filters by conference on the play-by-play's own columns", {
+  f <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(data.frame(game_id = c("1", "1", "2"), home = c("A", "A", "B"), away = c("C", "C", "D"),
+                     home_team_conference = c("Centennial Conference", "Centennial Conference", "Middle Atlantic Conference"),
+                     away_team_conference = NA_character_), f)
+  local_mocked_bindings(release_file = function(...) f)
+  expect_equal(unique(load_d3_pbp(2025, conference = "CC")$game_id), "1")
+  expect_equal(nrow(load_d3_pbp(2025, conference = c("CC", "MAC"))), 3)
+  expect_equal(unique(load_d3_pbp(2025, teams = "D", conference = "CC")$game_id), c("1", "2"))
+})

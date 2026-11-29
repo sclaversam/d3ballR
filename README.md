@@ -37,6 +37,8 @@ library(d3ballR)
 # the play-by-play: downloaded once (about 6 MB a season), then read from disk
 pbp <- load_d3_pbp(2025)
 cmu <- load_d3_pbp(2025, teams = "Carnegie Mellon")
+cc  <- load_d3_pbp(2025, conference = "CC")   # every Centennial team's games
+cc[cc$conference_game, ]                      # ...just the conference games
 
 # the game list: game ids, dates, scores, conferences, NCAA tournament round
 games <- load_d3_games(2025)
@@ -45,11 +47,19 @@ games <- load_d3_games(2025)
 cmu <- build_season(2025, teams = "Carnegie Mellon")
 ```
 
-- **`load_d3_pbp(seasons, teams)`**: the released play-by-play, one row
+All three take `teams` and `conference` to pick games:
+- **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
+- **`conference`:** a name or code ("Centennial Conference" or "CC"; all
+  codes in `inst/extdata/conference_names.csv`). It keeps every game a
+  conference's teams played, non-conference and playoff games included.
+- **Both:** games matching either are kept. A misspelled name gets a
+  suggestion.
+
+- **`load_d3_pbp(seasons, teams, conference)`**: the released play-by-play, one row
   per play. Released so far: 2025.
-- **`load_d3_games(seasons)`**: one row per game. Team names are ncaa.com's
-  short names ("Carnegie Mellon", "Trinity (TX)"); look them up here.
-- **`build_season(season, teams)`**: requests the season from ncaa.com and
+- **`load_d3_games(seasons, teams, conference)`**: one row per game. Look
+  up team names here.
+- **`build_season(season, teams, conference)`**: requests the season from ncaa.com and
   builds it with the same rules as the released data. Requests are 6
   seconds apart and cached, so one team's season takes about 4 minutes and
   a whole season about 2 hours; a second run is instant. Only 2025 has been

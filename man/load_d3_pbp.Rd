@@ -4,15 +4,21 @@
 \alias{load_d3_pbp}
 \title{Load pre-built Division III play-by-play}
 \usage{
-load_d3_pbp(seasons = 2025, teams = NULL, refresh = FALSE)
+load_d3_pbp(seasons = 2025, teams = NULL, conference = NULL, refresh = FALSE)
 }
 \arguments{
 \item{seasons}{Season years (the fall the season starts in). Released so
 far: 2025.}
 
 \item{teams}{Team names to keep games of, as ncaa.com spells them
-("Carnegie Mellon", "Trinity (TX)"; see \code{\link[=load_d3_games]{load_d3_games()}}), or NULL
-for every game.}
+("Carnegie Mellon", "Trinity (TX)"; see \code{\link[=load_d3_games]{load_d3_games()}}), or NULL.}
+
+\item{conference}{Conferences to keep games of, by name or code
+("Centennial Conference" or "CC"; see \code{inst/extdata/conference_names.csv}),
+or NULL. Every game involving a team of the conference is kept,
+non-conference and playoff games included; \code{conference_game} picks out
+the conference games. With \code{teams} too, games matching either are kept.
+With neither, every game.}
 
 \item{refresh}{Download again even if a copy is saved (to pick up a
 corrected release).}
@@ -44,5 +50,7 @@ value can be checked against its source.
 \dontrun{
 pbp <- load_d3_pbp(2025)
 cmu <- load_d3_pbp(2025, teams = "Carnegie Mellon")
+cc <- load_d3_pbp(2025, conference = "CC")
+cc[cc$conference_game, ]  # Centennial conference games only
 }
 }
