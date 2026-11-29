@@ -19,10 +19,6 @@ or VS Code.
 remotes::install_github("sclaversam/d3ballR")
 ```
 
-If the install asks "These packages have more recent versions available...
-Enter one or more numbers", type `3` (None). If R asks you to choose a CRAN
-mirror, pick "0-Cloud".
-
 
 ``` r
 library(d3ballR)
