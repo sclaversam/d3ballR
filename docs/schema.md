@@ -110,6 +110,11 @@ offsetting fouls come with one that is enforced ("CNU Holding ... CNU UNS
 offsetting GC UNS offsetting 25 yards from GC41 to CNU34" is -25 for CNU).
 How the yards split between the teams isn't printed, so it isn't recorded.
 
+**A foul printed with no yards** ("PENALTY TLU Illegal Touch-Pass
+(Camarillo,Caleb). NO PLAY.") still names its team in `penalized_team`;
+`penalty_yards_signed` is NA. Worked examples of every penalty convention:
+[`walkthrough.md`](walkthrough.md).
+
 **Intentional grounding** is printed without yards ("PENALTY SFU
 Intentional Grounding (Whitfield Jr.,Nick)."): it is loss of down at the
 spot of the pass. `penalty_yards_signed` is read from the next snap ("3rd

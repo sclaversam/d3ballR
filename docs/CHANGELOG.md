@@ -7,6 +7,7 @@ for reading it. Newest first. Current definitions are in
 
 ## Yards and penalty add up to the ball's move
 
+Full worked examples of each change: [`walkthrough.md`](walkthrough.md).
 Decided by Sam (2026-11-28). A box-score comparison of the Centennial games
 (53 of 60 box scores; ncaa.com errors on 7) showed rushing totals too high
 on plays with a penalty. Box scores themselves proved unreliable
@@ -47,6 +48,13 @@ fouls that moved the ball, penalties with no yards or spots).
   grown by the same yards; less any loss already in the play (on "sacked
   for loss of 7 yards ... Intentional Grounding" it is 0). 70 rows filled,
   19 left NA where the next snap contradicts it. `grounding_yards()`.
+- **A foul printed with no yards gets its team.** The penalty reader kept
+  a foul only if it had an ending (yards, "declined", "offsetting", ", 1ST
+  DOWN"), so "PENALTY TLU Illegal Touch-Pass (Camarillo,Caleb). NO PLAY."
+  had `penalized_team` NA. A clause whose fouls are all one team's, none
+  with an ending, is now that team's accepted foul with unknown yards
+  (`penalty_yards_signed` NA unless the grounding rule fills it). 183 rows
+  (96 intentional grounding); penalty rows with no team: 0.
 - One more `situation_suspect` row (6461802): with the run counted to the
   foul, the source's "1st and 10" after a net loss is seen to contradict
   the play. Two series move from "penalty" to "yards" as their cause in

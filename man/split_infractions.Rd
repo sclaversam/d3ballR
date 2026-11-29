@@ -16,7 +16,8 @@ split_infractions(clause, tokens)
 A list, one data frame per element of \code{clause}, with columns
 \code{token}, \code{yards} (integer), \code{status} ("accepted", "declined",
 "offsetting"), \code{shared} (TRUE for two teams' infractions printed with
-one ending; their \code{yards} is the ending's total, or 0).
+one ending; their \code{yards} is the ending's total, or 0). A lone
+infraction with no ending is accepted with \code{yards} NA.
 }
 \description{
 One "PENALTY" clause can hold several infractions

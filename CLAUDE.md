@@ -34,6 +34,9 @@ filter or `season`, not a new pipeline.
   validation reports, known issues, roadmap.
 - `docs/CHANGELOG.md`: history and decisions (including every divergence from
   cfbfastR). Add an entry for each change to the output.
+- `docs/walkthrough.md`: the recent changes worked through, with full
+  examples (play text, stored values, the next play) per change. Add a
+  section with examples for each new change.
 
 ## Source facts (confirmed, do not re-litigate)
 

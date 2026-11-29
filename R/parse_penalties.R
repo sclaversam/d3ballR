@@ -41,7 +41,8 @@ is_no_play <- function(play_text) {
 #' @return A list, one data frame per element of `clause`, with columns
 #'   `token`, `yards` (integer), `status` ("accepted", "declined",
 #'   "offsetting"), `shared` (TRUE for two teams' infractions printed with
-#'   one ending; their `yards` is the ending's total, or 0).
+#'   one ending; their `yards` is the ending's total, or 0). A lone
+#'   infraction with no ending is accepted with `yards` NA.
 #' @keywords internal
 split_infractions <- function(clause, tokens) {
   # where an infraction starts: a team code, then a space (not a yard
@@ -101,8 +102,18 @@ split_infractions <- function(clause, tokens) {
     # an infraction needs an ending: yards, declined, offsetting, or a bare
     # ", 1ST DOWN" (accepted, 0 yards), or one shared with the next team's;
     # anything else isn't one
-    keep <- !drop & (!is.na(yards) | status != "accepted" | first_down | shared)
-    yards[status == "accepted" & is.na(yards)] <- 0L
+    # A clause that is a single infraction with no ending at all ("PENALTY
+    # SFU Intentional Grounding (Whitfield Jr.,Nick).", "PENALTY TLU Illegal
+    # Touch-Pass (Camarillo,Caleb). NO PLAY.") is that team's foul with its
+    # yards not printed: kept, yards NA. Also one team's several with no
+    # ending ("PENALTY BW Personal Foul (Speedy,Bronson) BW UNS:
+    # Unsportsmanlike Conduct.", 6461468), merged into one as above. Only
+    # when nothing in the clause has an ending: a trailing code after one
+    # that does ("15 yards ..., 1ST DOWN TAS.") isn't a foul.
+    lone <- pending & !drop & length(unique(tok)) == 1L & all(is.na(yards)) &
+      all(status == "accepted") & !any(first_down)
+    keep <- !drop & (!is.na(yards) | status != "accepted" | first_down | shared | lone)
+    yards[status == "accepted" & is.na(yards) & !lone] <- 0L
     data.frame(token = tok, yards = yards, status = status, shared = shared)[keep, , drop = FALSE]
   })
 }

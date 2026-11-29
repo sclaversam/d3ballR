@@ -319,6 +319,14 @@ test_that("both teams' fouls with one printed ending: both teams, yards from the
   expect_equal(out$penalized_team, c("Catholic; Franklin & Marshall", "CNU; Gettysburg",
                                      "Catholic; Franklin & Marshall", "Catholic"))
   expect_equal(out$penalty_yards_signed, c(5L, -25L, 0L, 25L))
+  # one foul printed with no yards: the team, yards unknown
+  lone <- parse_penalties(data.frame(play_text = c("pass incomplete PENALTY CUA Intentional Grounding (Smith,Joe).",
+                                                   "pass complete PENALTY F&M face mask (46) 15 yards to the CUA42, 1ST DOWN CUA.",
+                                                   "pass complete TOUCHDOWN PENALTY CUA Personal Foul (Speedy,Bronson) CUA UNS: Unsportsmanlike Conduct."),
+                                     pos_team = "Catholic", def_pos_team = "Franklin & Marshall"), tt)
+  expect_equal(lone$penalized_team, c("Catholic", "Franklin & Marshall", "Catholic"))
+  expect_equal(lone$penalty_yards_signed, c(NA, 15L, NA))
+  expect_equal(lone$penalty_declined, c(FALSE, FALSE, FALSE))
   expect_equal(penalty_spots(c("PENALTY X 15 yards from the 50 to GC35", NA), c("CNU", "CNU"), tt),
                data.frame(from_ytg = c(50L, NA), to_ytg = c(35L, NA)))
 })
