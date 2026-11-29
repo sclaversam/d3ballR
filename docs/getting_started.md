@@ -7,6 +7,9 @@
 The code below is run on the released 2025 data, and the output under each
 piece of code is what it printed. Every column is defined in
 [schema.md](schema.md); every function in [functions.md](functions.md).
+To run the code yourself line by line, download
+[examples/try_d3ballR.R](../examples/try_d3ballR.R) and open it in RStudio
+or VS Code.
 
 ## Install and load
 
@@ -15,6 +18,10 @@ piece of code is what it printed. Every column is defined in
 # install.packages("remotes")
 remotes::install_github("sclaversam/d3ballR")
 ```
+
+If the install asks "These packages have more recent versions available...
+Enter one or more numbers", type `3` (None). If R asks you to choose a CRAN
+mirror, pick "0-Cloud".
 
 
 ``` r

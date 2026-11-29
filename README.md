@@ -48,7 +48,9 @@ cmu <- build_season(2025, teams = "Carnegie Mellon")
 ```
 
 For these with their output, and more examples, see
-**[Getting started](docs/getting_started.md)**.
+**[Getting started](docs/getting_started.md)**. To step through them
+yourself, open [examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio
+or VS Code.
 
 All three take `teams` and `conference` to pick games:
 - **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
@@ -92,6 +94,7 @@ scripts/           build_season.R (build into pbp/, checks/), release_season.R (
 pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known source gaps, saved stats.ncaa.org pages (response cache: gitignored)
+examples/          try_d3ballR.R, a script to step through
 docs/              getting_started.md, schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
