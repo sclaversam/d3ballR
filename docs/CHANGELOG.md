@@ -5,39 +5,52 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
-## Yards to the spot of the offense's foul; both teams' fouls on one play
+## Yards and penalty add up to the ball's move
 
-Decided by Sam (2026-11-28), after a box-score comparison of the Centennial
-games (53 of 60 box scores; ncaa.com errors on 7) showed rushing totals too
-high. Box scores themselves proved unreliable (interceptions credited to
-the intercepting team in 3 playoff games, punting yards that don't match
-their own average), so both fixes are checked against the play text and the
-next snap, not the box score.
+Decided by Sam (2026-11-28). A box-score comparison of the Centennial games
+(53 of 60 box scores; ncaa.com errors on 7) showed rushing totals too high
+on plays with a penalty. Box scores themselves proved unreliable
+(interceptions credited to the intercepting team in 3 playoff games,
+punting yards that don't match their own average), so the fixes are
+checked against the play text and the next snap instead. The rule: on a
+play with an accepted penalty, `yards_gained` + `penalty_yards_signed` is
+the ball's move from the snap to the next snap. It now holds on 143,868 of
+144,186 plays where the same offense snaps next (99.78%); plays with a
+penalty that break it went from 188 to 42, every one a spot the source
+gets wrong (a next snap elsewhere than the penalty's "to" spot, offsetting
+fouls that moved the ball, penalties with no yards or spots).
 
-- **`yards_gained` on a play the offense fouled during** now counts only up
-  to the spot of the foul, the NCAA statistics rule: "rush middle for 63
-  yards gain (40) ... Illegal Block in Back 10 yards from MCD25" is 40, not
-  63. The number StatCrew prints in parentheses is used when there is one;
-  otherwise the snap to the penalty's "from" spot. 273 plays change (256
-  runs, 17 catches); on 250 of them the next snap is now exactly where the
-  yards and penalty put the ball (0 before). The other 23 are fouls behind
-  the line, enforced from the snap, with a printed loss ("for 10 yards gain
-  (-1)"): the official yards and the ball's spot don't add up there by
-  rule. Left as they were: 23 plays enforced from the snap with no number
-  printed (the foul's spot isn't in the file), files that print no "from"
-  spot, and one garbled line (6461784, "for 0 yards (6) to the LUT47 ()").
-  `spot_foul_yards()`, after `net_multi_carrier_yards()`.
+- **`yards_gained` runs to the spot the penalty was enforced from** (the
+  "from" in "N yards from X to Y"): a foul during the play counts the play
+  up to the foul ("rush middle for 63 yards gain (40) ... Illegal Block in
+  Back 10 yards from MCD25" is 40, not 63); a foul enforced from the snap
+  makes it 0 ("rush for 10 yards gain (-1) ... Holding 10 yards from
+  CAR43" is 0; the official -1, a loss to the foul spot behind the line,
+  stays in `play_text`). 332 plays change: 266 to the foul spot (245 runs,
+  17 catches, 4 sacks) and 66 to 0 (38 runs, 22 catches, 6 sacks); 297
+  are the offense's fouls, 35 the defense's taken instead of the play. An
+  earlier version that day used the official loss behind the line; it
+  broke the rule on those plays, so it was changed. `spot_foul_yards()`,
+  after `net_multi_carrier_yards()`.
 - **Both teams' fouls printed with one yardage** ("CUA Holding F&M UNS 25
   yards from CUA31 to CUA36", 10 + 15) were read as the first team's alone,
   with the sum as its yards. Now `penalized_team` names both and
   `penalty_yards_signed` is the ball's move between the spots (+5 for
   Catholic). Also offsetting fouls with an enforced one (6461810: 0 became
-  -25). 31 rows change; on every one the next snap is at the penalty's "to"
-  spot. `split_infractions()` keeps both infractions (`shared`), and
+  -25). 31 rows. `split_infractions()` keeps both infractions (`shared`);
   `penalty_spots()` reads the spots.
-- One more `situation_suspect` row (6461802): with the run's 4 yards to the
-  foul instead of 14, the source's "1st and 10" after a net loss of 1 is
-  now seen to contradict the play.
+- **Penalty on an incomplete pass enforced away from the snap** is
+  measured from the snap ("Illegal Forward Pass 5 yards from ADR40 to
+  ADR45" from the ADR41 is -4). 15 rows. `incomplete_pass_penalty_yards()`.
+- **Intentional grounding** (printed with no yards, so NA) is read from the
+  next snap when it agrees: the same offense, one down later, the distance
+  grown by the same yards; less any loss already in the play (on "sacked
+  for loss of 7 yards ... Intentional Grounding" it is 0). 70 rows filled,
+  19 left NA where the next snap contradicts it. `grounding_yards()`.
+- One more `situation_suspect` row (6461802): with the run counted to the
+  foul, the source's "1st and 10" after a net loss is seen to contradict
+  the play. Two series move from "penalty" to "yards" as their cause in
+  `first_downs.md`.
 - `ncaa_direct_request()` can fetch box scores (`/game/{id}/boxscore`),
   kept for checks; nothing in the build reads them.
 

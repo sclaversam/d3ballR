@@ -22,8 +22,8 @@ cfbfastR has four `firstD_by_*` columns instead (computed independently, so they
 |---|---|
 | kickoff | 12823 |
 | poss | 17134 |
-| yards | 37573 |
-| penalty | 3348 |
+| yards | 37575 |
+| penalty | 3346 |
 | situation | 40 |
 | all (new_series) | 70918 |
 

@@ -219,3 +219,68 @@ parse_penalties <- function(df, text_team) {
   df$penalty_play_text <- stringr::str_trim(stringr::str_remove(clause, "\\s*\\[d3ballR:[^]]*\\]\\s*$"))
   df
 }
+
+#' Penalty yards on an incomplete pass, from the snap
+#'
+#' On an incomplete pass `yards_gained` is 0, so to keep `yards_gained` +
+#' `penalty_yards_signed` equal to the ball's move, the penalty is measured
+#' from the snap to the spot it left the ball (the "to" in "N yards from X
+#' to Y", see [penalty_spots()]). That is the printed N when the penalty
+#' was enforced from the snap; it differs when it was enforced elsewhere.
+#' "pass incomplete ... PENALTY KZO Illegal Forward Pass 5 yards from ADR40
+#' to ADR45" from the ADR41 is -4: the pass was thrown a yard behind the
+#' line (6461637). Applied to incomplete passes with an accepted penalty
+#' and both spots printed, not wiped out ("NO PLAY").
+#'
+#' @param kept Kept rows with `play_text`, `play_type`, `penalty_no_play`,
+#'   `penalty_declined`, `penalty_yards_signed`, `pos_team`, `yards_to_goal`.
+#' @param text_team Output of [infer_text_team()].
+#' @return Integer vector, the corrected `penalty_yards_signed`.
+#' @keywords internal
+incomplete_pass_penalty_yards <- function(kept, text_team) {
+  sp <- penalty_spots(stringr::str_extract(kept$play_text, "PENALTY .*$"), kept$pos_team, text_team)
+  use <- kept$play_type %in% "pass_incomplete" & !kept$penalty_no_play & !(kept$penalty_declined %in% TRUE) &
+    !is.na(kept$penalty_yards_signed) & !is.na(kept$yards_to_goal) & !is.na(sp$from_ytg) & !is.na(sp$to_ytg)
+  out <- kept$penalty_yards_signed
+  out[use] <- kept$yards_to_goal[use] - sp$to_ytg[use]
+  as.integer(out)
+}
+
+#' Intentional grounding's yards, from the next snap
+#'
+#' Intentional grounding is loss of down at the spot of the pass, so the
+#' ball goes back to where the passer threw from. StatCrew prints no
+#' yardage ("PENALTY SFU Intentional Grounding (Whitfield Jr.,Nick)."), so
+#' `penalty_yards_signed` would be NA. The next snap shows the spot: "3rd
+#' and 5 at BUF8" then "4th and 18 at BUF21" is -13, less any yards the
+#' play itself has (a scorer who writes "sacked for loss of 7 yards ...
+#' PENALTY ... Intentional Grounding" has the loss in the sack, so the
+#' penalty is 0). It is used only when
+#' the next snap agrees on everything else: the same offense, the next
+#' down, and a distance that grew by the same yards; and the ball didn't
+#' move forward (or less than the play's own yards). Otherwise it stays NA.
+#'
+#' @param kept Kept rows with `play_text`, `penalty_no_play`,
+#'   `penalty_declined`, `penalty_yards_signed`, `pos_team`, `down`,
+#'   `distance`, `yards_to_goal`, `yards_gained`.
+#' @param nxt Index of each row's next snap ([next_snap_index()]).
+#' @return Integer vector, the corrected `penalty_yards_signed`.
+#' @keywords internal
+grounding_yards <- function(kept, nxt) {
+  g <- which(stringr::str_detect(dplyr::coalesce(kept$play_text, ""), stringr::regex("PENALTY .*intentional grounding", ignore_case = TRUE)) &
+               !kept$penalty_no_play & !(kept$penalty_declined %in% TRUE) & is.na(kept$penalty_yards_signed) & !is.na(nxt))
+  out <- kept$penalty_yards_signed
+  for (i in g) {
+    j <- nxt[i]
+    lost <- kept$yards_to_goal[j] - kept$yards_to_goal[i]
+    # what the play's own yards don't account for: all of it on an
+    # incomplete pass, nothing on "sacked for loss of 7 yards ... PENALTY
+    # Intentional Grounding" (the sack already has the 7)
+    pen <- -lost - dplyr::coalesce(kept$yards_gained[i], 0L)
+    if (identical(kept$pos_team[j], kept$pos_team[i]) && !is.na(lost) && lost >= 0L && pen <= 0L &&
+        kept$down[j] %in% (kept$down[i] + 1L) && kept$distance[j] %in% (kept$distance[i] + lost)) {
+      out[i] <- as.integer(pen)
+    }
+  }
+  as.integer(out)
+}

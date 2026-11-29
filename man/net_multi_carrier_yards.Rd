@@ -18,8 +18,8 @@ Integer vector, the corrected \code{yards_gained}.
 \description{
 \code{yards_gained} is the play's net yardage: from the snap spot to where the
 play ended, before any penalty is enforced (penalty yards are
-\code{penalty_yards_signed}); when the offense fouled during the play, only
-up to the spot of the foul (see \code{\link[=spot_foul_yards]{spot_foul_yards()}}). On most plays that is the "for N yards" number.
+\code{penalty_yards_signed}); on a play with an accepted penalty, up to the
+spot it was enforced from (see \code{\link[=spot_foul_yards]{spot_foul_yards()}}). On most plays that is the "for N yards" number.
 A play with more than one carrier has several: "pass complete ... for 15
 yards to the TU43 lateral to Hancock for 18 yards gain to the TU43", or
 "rush for loss of 3 yards to the WESTFIEL28, fumble ... recovered by

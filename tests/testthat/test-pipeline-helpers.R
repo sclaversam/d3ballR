@@ -323,39 +323,75 @@ test_that("both teams' fouls with one printed ending: both teams, yards from the
                data.frame(from_ytg = c(50L, NA), to_ytg = c(35L, NA)))
 })
 
-test_that("a run or catch counts only up to the spot of the offense's foul", {
+test_that("yards_gained runs to the spot the penalty was enforced from", {
   tt <- c(SAL = "Salisbury", MCD = "McDaniel")
   k <- data.frame(
     play_text = c(
-      # 6462334: printed (40); the "from" spot agrees
+      # 6462334: the block came 40 yards downfield
       "Matthews,Andre rush middle for 63 yards gain (40) to the MCD02, 1ST DOWN, PENALTY SAL Illegal Block in Back 10 yards from MCD25 to MCD35.",
-      # no (N): the "from" spot, 12 yards past the snap at the MCD50
+      # a catch, foul 12 yards past the snap at the MCD50
       "Smith pass complete to Jones for 30 yards to the MCD20, PENALTY SAL Holding 10 yards from MCD38 to MCD48.",
-      # foul at the end of the play: yards stand
+      # foul at the end of the play: the whole play
       "Smith pass complete to Jones for 9 yards to the MCD41, PENALTY SAL Holding 10 yards from MCD41 to SAL49.",
-      # the defense's foul: yards stand
+      # the defense's foul at the end of the run: the whole run
       "Matthews rush for 12 yards to the MCD38, PENALTY MCD Face Mask 15 yards from MCD38 to MCD23.",
-      # no "from" spot printed (some host files): yards stand
+      # no "from" spot (some host files) and no (N): yards stay
       "Matthews rush for 2 yards to the MCD48, PENALTY SAL holding 10 yards to the SAL42.",
-      # enforced from the snap (MCD50), no (N): the foul spot is unknown, yards stand
+      # enforced from the snap (MCD50): 0, the ball moved only the penalty
       "Smith sacked for loss of 9 yards to the SAL41 PENALTY SAL Holding 10 yards from MCD50 to SAL40.",
-      # behind the line with (N): the printed loss to the foul spot
       "Cameron rush left for 17 yards gain (-2) to the MCD33 PENALTY SAL Illegal Block in Back 10 yards from MCD50 to SAL40.",
-      # a positive (N) on a foul enforced from the snap contradicts itself (6461784)
-      "Damiani rush left for 0 yards (6) to the MCD50 () PENALTY SAL Holding 10 yards from MCD50 to SAL40."),
-    play_type = c("rush", "pass_complete", "pass_complete", "rush", "rush", "sack", "rush", "rush"),
+      # the defense's foul taken instead of the play
+      "Smith pass complete to Jones for 6 yards to the MCD44, PENALTY MCD Holding 10 yards from MCD50 to MCD40, 1ST DOWN.",
+      # a touchdown that stood: the foul is enforced on the kickoff
+      "Matthews rush for 13 yards to the MCD00 TOUCHDOWN, PENALTY MCD Personal Foul 15 yards from MCD13 to MCD13.",
+      # no "from" spot but (N) printed: the (N)
+      "Matthews rush for 20 yards gain (8) to the MCD30, PENALTY SAL holding 10 yards to the MCD48."),
+    play_type = c("rush", "pass_complete", "pass_complete", "rush", "rush", "sack", "rush", "pass_complete", "rush", "rush"),
     penalty_no_play = FALSE, penalty_declined = FALSE,
-    penalized_team = c("Salisbury", "Salisbury", "Salisbury", "McDaniel", "Salisbury", "Salisbury", "Salisbury", "Salisbury"),
+    penalty_yards_signed = c(-10L, -10L, -10L, 15L, -10L, -10L, -10L, 10L, 15L, -10L),
+    penalized_team = c("Salisbury", "Salisbury", "Salisbury", "McDaniel", "Salisbury", "Salisbury", "Salisbury",
+                       "McDaniel", "McDaniel", "Salisbury"),
     pos_team = "Salisbury", turnover = FALSE, downs_turnover = FALSE,
-    yards_to_goal = c(65L, 50L, 50L, 50L, 50L, 50L, 50L, 50L), yards_gained = c(63L, 30L, 9L, 12L, 2L, -9L, 17L, 0L))
+    touchdown = c(rep(FALSE, 8), TRUE, FALSE),
+    yards_to_goal = c(65L, 50L, 50L, 50L, 50L, 50L, 50L, 50L, 13L, 50L),
+    yards_gained = c(63L, 30L, 9L, 12L, 2L, -9L, 17L, 6L, 13L, 20L))
   d <- spot_foul_detail(k, tt)
-  expect_equal(d$paren, c(40L, NA, NA, NA, NA, NA, -2L, NA))
-  expect_equal(d$spot, c(40L, 12L, 9L, NA, NA, NA, NA, NA))
-  expect_equal(d$yards, c(40L, 12L, 9L, 12L, 2L, -9L, -2L, 0L))
+  expect_equal(d$spot, c(40L, 12L, 9L, 12L, NA, 0L, 0L, 0L, NA, NA))
+  expect_equal(d$yards, c(40L, 12L, 9L, 12L, 2L, 0L, 0L, 0L, 13L, 8L))
+  # yards + penalty = the ball's move
+  expect_equal(d$yards[c(1, 2, 6, 8)] + k$penalty_yards_signed[c(1, 2, 6, 8)], c(30L, 2L, -10L, 10L))
 })
 
 test_that("scorer's comments and the PAT heading aren't plays (2026-11-25)", {
   p <- data.frame(situation = c("3rd and 15 at HAMILTON20", "1st and 10 at WESTFIEL31", "1st and 10 at 50", "1st and Goal at ANNAMAR3"),
                   play = c("ABORTED SNAP", "middle screen, long run", "Penalty after touchdown before PAT", "Hurdled defender to score"))
   expect_equal(classify_plays(p)$row_type, c("scorer_note", "scorer_note", "penalty_heading", "scorer_note"))
+})
+
+test_that("an incomplete pass's penalty is the ball's move from the snap", {
+  tt <- c(ADR = "Adrian", KZO = "Kalamazoo")
+  k <- data.frame(
+    play_text = c(
+      # 6461637: thrown a yard behind the line, from the ADR41 (Kalamazoo's ball)
+      "Skupin pass incomplete short left thrown to ADR30 PENALTY KZO Illegal Forward Pass (Skupin,Dawson) 5 yards from ADR40 to ADR45.",
+      # enforced from the snap: the printed yards
+      "Skupin pass incomplete PENALTY ADR Pass Interference 15 yards from ADR41 to ADR26, 1ST DOWN.",
+      # no spots printed: unchanged
+      "Skupin pass incomplete PENALTY ADR Roughing The Passer 15 yards."),
+    play_type = "pass_incomplete", penalty_no_play = FALSE, penalty_declined = FALSE,
+    penalty_yards_signed = c(-5L, 15L, 15L), pos_team = "Kalamazoo", yards_to_goal = 41L)
+  expect_equal(incomplete_pass_penalty_yards(k, tt), c(-4L, 15L, 15L))
+})
+
+test_that("intentional grounding's yards come from the next snap when it agrees", {
+  k <- data.frame(
+    play_text = c("Whitfield pass incomplete thrown to BUF08 PENALTY SFU Intentional Grounding (Whitfield Jr.,Nick).",
+                  "next", "Ballentine pass incomplete PENALTY DEN Intentional Grounding (Ballentine,Scott).", "next",
+                  "Whitfield Jr.,Nick sacked for loss of 7 yards to the SFU44 PENALTY SFU Intentional Grounding.", "next"),
+    penalty_no_play = FALSE, penalty_declined = c(FALSE, NA, FALSE, NA, FALSE, NA), penalty_yards_signed = NA_integer_,
+    pos_team = "A", down = c(3L, 4L, 3L, 4L, 1L, 2L), distance = c(5L, 18L, 10L, 22L, 10L, 17L),
+    yards_to_goal = c(8L, 21L, 57L, 55L, 49L, 56L), yards_gained = c(0L, NA, 0L, NA, -7L, NA))
+  # 3rd and 5 at the 8 -> 4th and 18 at the 21: -13. 3rd and 10 -> 4th and 22 two yards
+  # FORWARD contradicts itself (6461412): stays NA. A sack that has the loss: 0
+  expect_equal(grounding_yards(k, c(2L, NA, 4L, NA, 6L, NA)), c(-13L, NA, NA, NA, 0L, NA))
 })

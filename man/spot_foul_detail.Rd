@@ -3,7 +3,7 @@
 \name{spot_foul_detail}
 \alias{spot_foul_detail}
 \alias{spot_foul_yards}
-\title{Yards to the spot of the offense's foul}
+\title{Yards up to where the penalty was marked off}
 \usage{
 spot_foul_detail(kept, text_team)
 
@@ -11,38 +11,41 @@ spot_foul_yards(kept, text_team)
 }
 \arguments{
 \item{kept}{Kept rows with \code{play_text}, \code{play_type}, \code{penalty_no_play},
-\code{penalty_declined}, \code{penalized_team}, \code{pos_team}, \code{turnover},
-\code{downs_turnover}, \code{yards_to_goal}, \code{yards_gained}.}
+\code{penalty_declined}, \code{penalty_yards_signed}, \code{penalized_team},
+\code{pos_team}, \code{turnover}, \code{downs_turnover}, \code{touchdown}, \code{yards_to_goal},
+\code{yards_gained}.}
 
 \item{text_team}{Output of \code{\link[=infer_text_team]{infer_text_team()}}.}
 }
 \value{
-A data frame: \code{paren}, \code{spot} (the two readings, NA when absent)
-and \code{yards} (the corrected \code{yards_gained}).
+A data frame: \code{spot} (snap to the "from" spot), \code{paren} (the
+number in parentheses), both NA where they don't apply, and \code{yards}
+(the corrected \code{yards_gained}).
 }
 \description{
-When the offense fouls during a run or a completion and the foul is
-enforced from where it happened, the play only counts up to that spot
-(NCAA statistics rules). "Matthews rush middle for 63 yards gain (40)
-to the MCD02, PENALTY SAL Illegal Block in Back 10 yards from MCD25 to
-MCD35": he ran 63, but the block came 40 yards downfield, so the play
-gained 40 and the 10 yards are marked off from the MCD25.
+Rule (decided by Sam, 2026-11-28): on a play with an accepted penalty,
+\code{yards_gained} + \code{penalty_yards_signed} is the ball's move, so
+\code{yards_gained} runs from the snap to the spot the penalty was enforced
+from (the "from" in "N yards from X to Y", see \code{\link[=penalty_spots]{penalty_spots()}}):
+\itemize{
+\item a foul during the play: only up to the foul. "Matthews rush middle for
+63 yards gain (40) to the MCD02, PENALTY SAL Illegal Block in Back 10
+yards from MCD25 to MCD35" is 40 (the block came 40 yards downfield);
+\item a foul at the end of the play or after it: the whole play;
+\item a foul enforced from the snap: 0, the play's yards don't count. "rush
+for 10 yards gain (-1) ... Holding 10 yards from CAR43 to WHEIL47" is
+0: the ball moved 10 yards back. (The official statistic there is the
+number in parentheses, -1, a loss to the foul spot; it stays in
+\code{play_text}.) This also covers a defensive foul the offense took
+instead of the play.
+}
 }
 \details{
-The yards are read, in order:
-\enumerate{
-\item \code{paren}: the number many StatCrew files print in parentheses after
-the run's yards ("for 63 yards gain (40)");
-\item \code{spot}: from the snap to the penalty's "from" spot (see
-\code{\link[=penalty_spots]{penalty_spots()}}), when that spot lies past the snap and not beyond
-where the play ended. A foul at the end of the play or a dead-ball
-foul leaves the yards as they are. So does a foul enforced from the
-snap: it was at or behind the line, but the file doesn't say where
-(where "(N)" is printed it is usually a few yards behind).
-}
-
-Applied to rushes, completions and sacks not wiped out ("NO PLAY"), not
-lost on a turnover, where the offense alone was flagged and its foul was
-accepted.
+Applied to rushes, completions and sacks with an accepted penalty, not
+wiped out ("NO PLAY"), not a touchdown that stood (a foul after it is
+enforced on the try or kickoff) and not lost on a turnover. Without a
+"from" spot (some host files print "10 yards to the CMU42"), the number
+StatCrew prints in parentheses after the play's yards is used if the
+offense fouled and the number isn't negative; otherwise the yards stay.
 }
 \keyword{internal}
