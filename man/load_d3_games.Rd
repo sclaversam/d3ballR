@@ -18,7 +18,8 @@ A tibble: \code{game_id} (ncaa.com's contest id), \code{season},
 ("regular" or "postseason"), \code{bracket_round} (NCAA tournament round,
 1 for the first; NA otherwise), \code{home}, \code{away}, \code{home_score},
 \code{away_score}, \code{home_team_conference}, \code{away_team_conference} (NA for
-non-D3 teams and independents).
+non-D3 teams and independents), \code{conference_game} (TRUE for a
+regular-season game between two teams of the same conference).
 }
 \description{
 One row per game on ncaa.com's Division III scoreboards, with the
@@ -30,5 +31,6 @@ with \code{\link[=build_season]{build_season()}} is read from where that saved i
 \examples{
 games <- load_d3_games(2025)
 games[games$bracket_round \%in\% 6, ]  # the Stagg Bowl
-load_d3_games(2025, conference = "CC")  # every Centennial team's games
+cc <- load_d3_games(2025, conference = "CC")  # every Centennial team's games
+cc[cc$conference_game, ]  # just the Centennial conference games
 }

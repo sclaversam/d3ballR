@@ -80,3 +80,11 @@ test_that("load_d3_pbp filters by conference on the play-by-play's own columns",
   expect_equal(nrow(load_d3_pbp(2025, conference = c("CC", "MAC"))), 3)
   expect_equal(unique(load_d3_pbp(2025, teams = "D", conference = "CC")$game_id), c("1", "2"))
 })
+
+test_that("load_d3_games() marks conference games like the play-by-play does", {
+  cc <- load_d3_games(2025, conference = "CC")
+  expect_type(cc$conference_game, "logical")
+  expect_false(anyNA(cc$conference_game))
+  both <- cc$home_team_conference == "Centennial Conference" & cc$away_team_conference %in% "Centennial Conference"
+  expect_equal(cc$conference_game, both & cc$season_type == "regular")
+})

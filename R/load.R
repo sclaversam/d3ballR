@@ -58,11 +58,13 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh
 #'   ("regular" or "postseason"), `bracket_round` (NCAA tournament round,
 #'   1 for the first; NA otherwise), `home`, `away`, `home_score`,
 #'   `away_score`, `home_team_conference`, `away_team_conference` (NA for
-#'   non-D3 teams and independents).
+#'   non-D3 teams and independents), `conference_game` (TRUE for a
+#'   regular-season game between two teams of the same conference).
 #' @examples
 #' games <- load_d3_games(2025)
 #' games[games$bracket_round %in% 6, ]  # the Stagg Bowl
-#' load_d3_games(2025, conference = "CC")  # every Centennial team's games
+#' cc <- load_d3_games(2025, conference = "CC")  # every Centennial team's games
+#' cc[cc$conference_game, ]  # just the Centennial conference games
 #' @export
 load_d3_games <- function(seasons = 2025, teams = NULL, conference = NULL) {
   g <- dplyr::bind_rows(lapply(seasons, function(s) {
@@ -71,9 +73,11 @@ load_d3_games <- function(seasons = 2025, teams = NULL, conference = NULL) {
     g$bracket_round <- suppressWarnings(as.integer(g$bracket_round))
     g$home_team_conference <- conf$conference[match(g$home, conf$team)]
     g$away_team_conference <- conf$conference[match(g$away, conf$team)]
+    g$conference_game <- g$season_type == "regular" &
+      dplyr::coalesce(g$home_team_conference == g$away_team_conference, FALSE)
     tibble::as_tibble(g[, c("game_id", "season", "game_date", "week", "season_type", "bracket_round",
                             "home", "away", "home_score", "away_score",
-                            "home_team_conference", "away_team_conference")])
+                            "home_team_conference", "away_team_conference", "conference_game")])
   }))
   g[keep_games(g, teams, conference), , drop = FALSE]
 }

@@ -23,6 +23,12 @@ output changed. In `build_season()`, `conference` comes right after
 `teams`, so `max_requests`, `delay`, `out_dir` and `check_dir` should be
 named.
 
+**Follow-up:** `load_d3_games()` now has `conference_game` too (it was only
+in the play-by-play), so `cc <- load_d3_games(2025, conference = "CC");
+cc[cc$conference_game, ]` gives the 28 games. Same rule as the
+play-by-play (same conference, regular season); the two agree on all 1,263
+games.
+
 ## Kickoffs by where the ball landed; the line to gain in playoff files; a ball-movement report
 
 Asked by Sam (2026-11-28). Worked examples: [`walkthrough.md`](walkthrough.md)

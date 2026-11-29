@@ -64,6 +64,17 @@ games. For the 2025 Centennial:
   cc <- load_d3_pbp(2025, conference = "CC")
   cc[cc$conference_game, ]
   ```
+  `conference_game` is TRUE when both teams are in the same conference and
+  it's a regular-season game. The game list has it too
+  (`load_d3_games(2025, conference = "CC")`), and it agrees with the
+  play-by-play on all 1,263 games. Rows from the Centennial's 60:
+
+  | week | away | home | away conference | home conference | conference_game |
+  |---|---|---|---|---|---|
+  | 6 | Dickinson | Johns Hopkins | Centennial | Centennial | TRUE |
+  | 6 | Ursinus | Muhlenberg | Centennial | Centennial | TRUE |
+  | 2 | Franklin & Marshall | Lebanon Valley | Centennial | Middle Atlantic | FALSE |
+  | 2 | Juniata | Gettysburg | Landmark | Centennial | FALSE |
 
 **Details:**
 - **Names:** a name or code works, in any capitalisation. A misspelling gets
