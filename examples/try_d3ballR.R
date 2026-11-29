@@ -22,11 +22,19 @@ View(games)                       # opens a table you can sort and search
 cmu_games <- load_d3_games(2025, teams = "Carnegie Mellon")
 cmu_games                         # CMU's 11 games, with scores
 
+cc <- load_d3_games(2025, conference = "CC")
+nrow(cc)                          # 60: every game a Centennial team played
+cc[cc$conference_game, ]          # 28: just the Centennial conference games
+
 # ---- 3. The play-by-play -----------------------------------------------------
 pbp <- load_d3_pbp(2025)          # first time: "Downloading pbp_2025.rds ..."
 dim(pbp)                          # 206670 plays, 68 columns
 
 cmu <- load_d3_pbp(2025, teams = "Carnegie Mellon")
+
+cc_pbp <- load_d3_pbp(2025, conference = "CC")
+cc_conf <- cc_pbp[cc_pbp$conference_game, ]   # plays of the 28 conference games only
+length(unique(cc_conf$game_id))               # 28
 
 # one game, the columns you'd read first
 cmu |>
