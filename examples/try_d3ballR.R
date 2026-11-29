@@ -10,7 +10,6 @@
 
 # ---- 1. Install (once) -------------------------------------------------------
 remotes::install_github("sclaversam/d3ballR")
-# if it asks "update these packages?", type 3 (None) and Enter
 
 library(d3ballR)
 library(dplyr)
