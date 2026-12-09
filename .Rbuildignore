@@ -9,3 +9,4 @@
 ^\.claude$
 ^release$
 ^examples$
+^README\.Rmd$
