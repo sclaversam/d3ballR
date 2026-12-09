@@ -5,6 +5,28 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## Game list: a `winner` column, and every final score
+
+Decided by Sam (2026-12-09). Two changes to `load_d3_games()`; the
+play-by-play doesn't change.
+
+- **Every game has its final score.** ncaa.com's scoreboard shows no score
+  for the 6 week-1 games it has no play-by-play for, so their `home_score`
+  and `away_score` were NA. `build_season()` now fills a missing score
+  from the final printed on the stats.ncaa.org page the game was built
+  from (new internal `fill_game_list_scores()`), and writes it into
+  `{season}_games.csv`. Scores the scoreboard gives are never replaced,
+  and a final worked out from the plays is never used, so the game list
+  stays a check on the play-by-play. 2025: 6 filled, 0 left NA.
+- **`winner`:** the winning team's name, `"tie"`, or NA with no score.
+  2025: 674 home wins, 588 away wins, 1 tie (CWRU at Rowan, called for
+  weather and declared 17-17). Not a cfbfastR column.
+
+The help page, `schema.md` (a new section for the game list's 14
+columns), the README and Getting started say to use the game list for
+results: CWRU at Rowan's plays add up to Rowan 17-14, but the official
+result is a tie.
+
 ## CWRU at Rowan was called and declared a tie, not missing its 4th quarter
 
 Corrected 2026-12-09 (no change to the play-by-play). The one game that

@@ -27,8 +27,10 @@ library(dplyr)  # used below for summaries; d3ballR doesn't need it attached
 
 ## The game list
 
-`load_d3_games()` is one row per game. It ships with the package, so it
-needs no download.
+`load_d3_games()` is one row per game, with each game's final score and
+`winner` (a team's name, or "tie"). It ships with the package, so it needs
+no download. Use it for results rather than the play-by-play: a game
+called early can have an agreed final its plays don't add up to.
 
 
 ``` r
@@ -50,11 +52,11 @@ the Stagg Bowl):
 ``` r
 games |>
   filter(bracket_round == 6) |>
-  select(game_date, away, away_score, home, home_score)
-#> # A tibble: 1 × 5
-#>   game_date  away           away_score home               home_score
-#>   <chr>      <chr>               <int> <chr>                   <int>
-#> 1 2026-01-04 UW-River Falls         24 North Central (IL)         14
+  select(game_date, away, away_score, home, home_score, winner)
+#> # A tibble: 1 × 6
+#>   game_date  away           away_score home               home_score winner        
+#>   <chr>      <chr>               <int> <chr>                   <int> <chr>         
+#> 1 2026-01-04 UW-River Falls         24 North Central (IL)         14 UW-River Falls
 ```
 
 `conference` keeps every game a conference's teams played, non-conference
@@ -71,28 +73,27 @@ sum(cc$conference_game)
 #> [1] 28
 
 cc_games <- cc[cc$conference_game, ]
-bind_rows(
-  tibble(team = cc_games$home, won = cc_games$home_score > cc_games$away_score),
-  tibble(team = cc_games$away, won = cc_games$away_score > cc_games$home_score)
-) |>
+tibble(team = c(cc_games$home, cc_games$away),
+       winner = c(cc_games$winner, cc_games$winner)) |>
   group_by(team) |>
-  summarise(wins = sum(won), losses = sum(!won)) |>
+  summarise(wins = sum(winner == team), losses = sum(winner != team & winner != "tie"),
+            ties = sum(winner == "tie")) |>
   arrange(desc(wins)) |>
   knitr::kable()
 ```
 
 
 
-|team                | wins| losses|
-|:-------------------|----:|------:|
-|Franklin & Marshall |    7|      0|
-|Johns Hopkins       |    6|      1|
-|Muhlenberg          |    5|      2|
-|Carnegie Mellon     |    3|      4|
-|Dickinson           |    3|      4|
-|Ursinus             |    3|      4|
-|Gettysburg          |    1|      6|
-|McDaniel            |    0|      7|
+|team                | wins| losses| ties|
+|:-------------------|----:|------:|----:|
+|Franklin & Marshall |    7|      0|    0|
+|Johns Hopkins       |    6|      1|    0|
+|Muhlenberg          |    5|      2|    0|
+|Carnegie Mellon     |    3|      4|    0|
+|Dickinson           |    3|      4|    0|
+|Ursinus             |    3|      4|    0|
+|Gettysburg          |    1|      6|    0|
+|McDaniel            |    0|      7|    0|
 
 
 

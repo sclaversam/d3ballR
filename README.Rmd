@@ -54,15 +54,17 @@ library(dplyr)
 
 ### The game list
 
-`load_d3_games()` is one row per game, with dates, scores, conferences and
-NCAA tournament round. It comes with the package, so it needs no download.
+`load_d3_games()` is one row per game, with dates, final scores, the
+winner, conferences and NCAA tournament round. It comes with the package,
+so it needs no download. Use it for results: a game called early can have
+an agreed final its plays don't add up to.
 
 ```{r games}
 games <- load_d3_games(2025)
 nrow(games)
 
 load_d3_games(2025, teams = "Carnegie Mellon") |>
-  select(game_date, away, away_score, home, home_score)
+  select(game_date, away, away_score, home, home_score, winner)
 ```
 
 ### The play-by-play

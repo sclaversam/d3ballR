@@ -45,9 +45,11 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh
 #' Load a season's Division III game list
 #'
 #' One row per game on ncaa.com's Division III scoreboards, with the
-#' teams' conferences. Use it to find a game's `game_id` or a team's exact
-#' name, or to pick games (a conference's, the playoffs) before loading
-#' their plays. Released seasons ship with the package; a season built
+#' teams' conferences. Use it to find a game's `game_id`, a team's exact
+#' name or a game's result, or to pick games (a conference's, the
+#' playoffs) before loading their plays. For results, use this table rather
+#' than the play-by-play: a game called early can have an agreed final its
+#' plays don't add up to. Released seasons ship with the package; a season built
 #' with [build_season()] is read from where that saved it.
 #'
 #' @param seasons Season years.
@@ -57,7 +59,11 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh
 #'   `game_date`, `week` (ncaa.com's scoreboard week), `season_type`
 #'   ("regular" or "postseason"), `bracket_round` (NCAA tournament round,
 #'   1 for the first; NA otherwise), `home`, `away`, `home_score`,
-#'   `away_score`, `home_team_conference`, `away_team_conference` (NA for
+#'   `away_score` (the final: ncaa.com's scoreboard, or for a game it shows
+#'   no score for, the stats.ncaa.org page the game was built from),
+#'   `winner` (the winning team's name, "tie", or NA with no score; 2025's
+#'   one tie is CWRU at Rowan, called for weather), `home_team_conference`,
+#'   `away_team_conference` (NA for
 #'   non-D3 teams and independents), `conference_game` (TRUE for a
 #'   regular-season game between two teams of the same conference).
 #' @examples
@@ -75,8 +81,12 @@ load_d3_games <- function(seasons = 2025, teams = NULL, conference = NULL) {
     g$away_team_conference <- conf$conference[match(g$away, conf$team)]
     g$conference_game <- g$season_type == "regular" &
       dplyr::coalesce(g$home_team_conference == g$away_team_conference, FALSE)
+    g$winner <- dplyr::case_when(g$home_score > g$away_score ~ g$home,
+                                 g$away_score > g$home_score ~ g$away,
+                                 g$home_score == g$away_score ~ "tie",
+                                 TRUE ~ NA_character_)
     tibble::as_tibble(g[, c("game_id", "season", "game_date", "week", "season_type", "bracket_round",
-                            "home", "away", "home_score", "away_score",
+                            "home", "away", "home_score", "away_score", "winner",
                             "home_team_conference", "away_team_conference", "conference_game")])
   }))
   g[keep_games(g, teams, conference), , drop = FALSE]

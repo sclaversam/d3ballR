@@ -31,8 +31,10 @@ library(dplyr)  # used below for summaries; d3ballR doesn't need it attached
 
 ## The game list
 
-`load_d3_games()` is one row per game. It ships with the package, so it
-needs no download.
+`load_d3_games()` is one row per game, with each game's final score and
+`winner` (a team's name, or "tie"). It ships with the package, so it needs
+no download. Use it for results rather than the play-by-play: a game
+called early can have an agreed final its plays don't add up to.
 
 ```{r games}
 games <- load_d3_games(2025)
@@ -46,7 +48,7 @@ the Stagg Bowl):
 ```{r stagg}
 games |>
   filter(bracket_round == 6) |>
-  select(game_date, away, away_score, home, home_score)
+  select(game_date, away, away_score, home, home_score, winner)
 ```
 
 `conference` keeps every game a conference's teams played, non-conference
@@ -60,12 +62,11 @@ nrow(cc)
 sum(cc$conference_game)
 
 cc_games <- cc[cc$conference_game, ]
-bind_rows(
-  tibble(team = cc_games$home, won = cc_games$home_score > cc_games$away_score),
-  tibble(team = cc_games$away, won = cc_games$away_score > cc_games$home_score)
-) |>
+tibble(team = c(cc_games$home, cc_games$away),
+       winner = c(cc_games$winner, cc_games$winner)) |>
   group_by(team) |>
-  summarise(wins = sum(won), losses = sum(!won)) |>
+  summarise(wins = sum(winner == team), losses = sum(winner != team & winner != "tie"),
+            ties = sum(winner == "tie")) |>
   arrange(desc(wins)) |>
   knitr::kable()
 ```

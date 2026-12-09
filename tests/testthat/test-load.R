@@ -88,3 +88,33 @@ test_that("load_d3_games() marks conference games like the play-by-play does", {
   both <- cc$home_team_conference == "Centennial Conference" & cc$away_team_conference %in% "Centennial Conference"
   expect_equal(cc$conference_game, both & cc$season_type == "regular")
 })
+
+test_that("load_d3_games() has a winner: the team with more points, 'tie', or NA with no score", {
+  g <- load_d3_games(2025)
+  expect_equal(g$winner[g$home_score > g$away_score & !is.na(g$home_score)],
+               g$home[g$home_score > g$away_score & !is.na(g$home_score)])
+  expect_equal(g$winner[g$away_score > g$home_score & !is.na(g$away_score)],
+               g$away[g$away_score > g$home_score & !is.na(g$away_score)])
+  # 2025's one tie: CWRU at Rowan, called for weather and declared 17-17
+  expect_equal(g$game_id[g$winner %in% "tie"], "6496410")
+  expect_true(all(is.na(g$winner) == (is.na(g$home_score) | is.na(g$away_score))))
+})
+
+test_that("the 2025 game list has every final, those ncaa.com's scoreboard lacks from stats.ncaa.org pages", {
+  g <- load_d3_games(2025)
+  expect_false(anyNA(g$home_score))
+  expect_false(anyNA(g$away_score))
+  moravian <- g[g$game_id == "6461900", ]  # Moravian at Muhlenberg: no score on ncaa.com
+  expect_equal(c(moravian$away_score, moravian$home_score), c(19L, 38L))
+})
+
+test_that("fill_game_list_scores() fills only missing scores, only from stats.ncaa.org builds", {
+  games <- data.frame(game_id = c("1", "2", "3"), home = c("A", "C", "E"), away = c("B", "D", "F"),
+                      home_score = c(NA, 10L, NA), away_score = c(NA, 7L, NA))
+  g1 <- structure(list(), finals = c(B = 14L, A = 21L))
+  g2 <- structure(list(), finals = c(D = 99L, C = 99L))
+  g3 <- structure(list(), finals = c(F = 3L, E = 0L))
+  out <- fill_game_list_scores(games, list(`1` = g1, `2` = g2, `3` = g3), page_ids = c("1", "2"))
+  expect_equal(out$home_score, c(21L, 10L, NA))  # game 2 keeps the scoreboard's score
+  expect_equal(out$away_score, c(14L, 7L, NA))   # game 3 isn't from a page: left NA
+})

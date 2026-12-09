@@ -278,7 +278,7 @@ clock and seconds columns are NA in periods 5+.
 
 | # | column | type | definition | NA behavior | notes |
 |---|---|---|---|---|---|
-| 1 | `game_id` | character | The ncaa.com contest id, e.g. `"6461490"`. | Never NA. | Constant per file; the file name. Joins to the game list `data-raw/ncaa/{season}_games.csv`. Read it as character. |
+| 1 | `game_id` | character | The ncaa.com contest id, e.g. `"6461490"`. | Never NA. | Constant per file; the file name. Joins to the game list (`load_d3_games()`; see [The game list](#the-game-list-load_d3_games-14-columns)). Read it as character. |
 | 2 | `season` | integer | Season year. | Never NA. | The season the game list belongs to, never read off the date (a January bowl or the Stagg Bowl is the season before). |
 | 3 | `game_date` | character | Game date, `YYYY-MM-DD`. | Never NA. | |
 | 4 | `week` | integer | Week of the season. | Never NA. | ncaa.com's scoreboard week. 2025: regular season weeks 1-12, tournament weeks 13-17, Stagg Bowl week 19. Use `season_type` to tell regular season from postseason. |
@@ -346,3 +346,28 @@ clock and seconds columns are NA in periods 5+.
 | 66 | `penalty_play_text` | character | Raw penalty clause, from the first "PENALTY" on. | NA with no penalty clause. | cfbfastR name (its `penalty_text` is a TRUE/FALSE flag). |
 | 67 | `situation` | character | Raw down-and-distance text, verbatim. For ncaa.com games it is rebuilt from ncaa.com's `driveText` ("2 and 9 at 28" becomes "2nd and 9 at CMU28": the yardline team is recovered from the play text, and a blank distance is recomputed from the line to gain). | Empty (NA on read) on kickoffs and tries. | Audit column. |
 | 68 | `play_text` | character | Raw play description, verbatim. One exception: a try that ncaa.com has no line for, but that its running score or scoring summary proves was good, is added as "kick attempt good [added by d3ballR: ...]" (or "two-point attempt good [...]") with the reason in brackets. | Never NA. | Audit column. |
+
+## The game list (`load_d3_games()`, 14 columns)
+
+One row per game on ncaa.com's Division III scoreboards. It ships with the
+package (`inst/extdata/games/{season}_games.csv`, with the conferences
+joined from `{season}_conferences.csv`). **For results, use this table, not
+the play-by-play:** a game called early can have an agreed final that its
+plays don't add up to (2025: CWRU at Rowan).
+
+| # | Column | Type | Definition | NA when | Notes |
+|---|---|---|---|---|---|
+| 1 | `game_id` | character | The ncaa.com contest id. | Never NA. | Joins to the play-by-play. |
+| 2 | `season` | integer | Season year (the fall it starts in). | Never NA. | |
+| 3 | `game_date` | character | `"YYYY-MM-DD"`. | Never NA. | |
+| 4 | `week` | integer | ncaa.com's scoreboard week. | Never NA. | Counts on through the postseason (2025: Stagg Bowl in week 19). |
+| 5 | `season_type` | character | `"regular"` or `"postseason"`. | Never NA. | As in the play-by-play. |
+| 6 | `bracket_round` | integer | NCAA tournament round: 1 for the first, 6 for the Stagg Bowl. | Not a tournament game. | |
+| 7 | `home` | character | Home team, ncaa.com's short name. | Never NA. | |
+| 8 | `away` | character | Away team. | Never NA. | |
+| 9 | `home_score` | integer | Home team's final score. | No score anywhere (none in 2025). | From ncaa.com's scoreboard. For a game the scoreboard shows no score for, the final printed on the stats.ncaa.org page the game was built from (2025: the 6 week-1 games ncaa.com has no play-by-play for). Never worked out from the plays. |
+| 10 | `away_score` | integer | Away team's final score. | As `home_score`. | As `home_score`. |
+| 11 | `winner` | character | The winning team's name, or `"tie"`. | No score. | 2025's one tie: CWRU at Rowan (`6496410`), stopped by thunderstorms in the 3rd quarter and declared 17-17. Not a cfbfastR column. |
+| 12 | `home_team_conference` | character | Home team's conference that season. | Non-D3 team or independent. | Full name, e.g. "Centennial Conference". |
+| 13 | `away_team_conference` | character | Away team's conference. | As above. | |
+| 14 | `conference_game` | logical | A regular-season game between two teams of the same conference. | Never NA. | As in the play-by-play. |

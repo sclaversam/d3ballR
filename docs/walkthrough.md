@@ -21,6 +21,7 @@ build after the last change (2026-11-28). The short history is in
 
 **Contents**
 
+- [Game results: `winner`, and every final score](#game-results-winner-and-every-final-score)
 0. [A `conference` argument in the three user functions](#0-a-conference-argument-in-the-three-user-functions)
 1. [Kickoffs decided by where the ball landed](#1-kickoffs-decided-by-where-the-ball-landed)
 2. [The line to gain in playoff files](#2-the-line-to-gain-in-playoff-files)
@@ -42,6 +43,51 @@ build after the last change (2026-11-28). The short history is in
 11. [Still open](#11-still-open)
 
 ---
+
+## Game results: `winner`, and every final score
+
+**Plain explanation.** `load_d3_games()` is where a game's result lives.
+It had two gaps: no column saying who won, and 6 games with no score at
+all, because ncaa.com's scoreboard shows none for them. Those are the 6
+week-1 games ncaa.com has no play-by-play for, built from stats.ncaa.org
+pages instead. The pages print the final, so it's now copied into the game
+list.
+
+**The rule now.**
+- `home_score` / `away_score`: ncaa.com's scoreboard; where it shows none,
+  the final printed on the game's stats.ncaa.org page. Never worked out
+  from the plays.
+- `winner`: the team with more points, `"tie"`, or NA with no score.
+
+**Example: a filled score.** Moravian at Muhlenberg (`6461900`, 2025-09-05).
+ncaa.com's scoreboard row and play-by-play are empty. The saved
+stats.ncaa.org page's line score reads Moravian 19, Muhlenberg 38, and the
+game's plays add up to the same.
+
+| | `away_score` | `home_score` | `winner` |
+|---|---|---|---|
+| Before | NA | NA | (no column) |
+| Now | 19 | 38 | Muhlenberg |
+
+The other 5: Montclair St. 15 at Merchant Marine 29, Dean 14 at Fitchburg
+St. 49, UMass Dartmouth 13 at Salve Regina 34, Husson 40 at Framingham St.
+13, Trine 7 at Chris. Newport 38.
+
+**Example: the tie.** CWRU at Rowan (`6496410`, 2025-09-06).
+
+| Source | CWRU | Rowan | Result |
+|---|---|---|---|
+| Points in the play-by-play | 14 | 17 | (Rowan ahead) |
+| Game list | 17 | 17 | `winner` = "tie" |
+
+Thunderstorms stopped play with 2:07 left in the 3rd quarter, Rowan
+leading 17-14, and the coaches, officials and athletic directors declared
+a 17-17 tie. The play-by-play is complete and ends at 17-14; the final was
+agreed, not scored. Working the winner out from the plays would say
+Rowan, which is why results should come from the game list.
+
+**2025 totals:** 1,263 games, 0 without a score; 674 home wins, 588 away
+wins, 1 tie.
 
 ## 0. A `conference` argument in the three user functions
 

@@ -49,8 +49,10 @@ library(dplyr)
 
 ### The game list
 
-`load_d3_games()` is one row per game, with dates, scores, conferences and
-NCAA tournament round. It comes with the package, so it needs no download.
+`load_d3_games()` is one row per game, with dates, final scores, the
+winner, conferences and NCAA tournament round. It comes with the package,
+so it needs no download. Use it for results: a game called early can have
+an agreed final its plays don't add up to.
 
 
 ``` r
@@ -59,21 +61,21 @@ nrow(games)
 #> [1] 1263
 
 load_d3_games(2025, teams = "Carnegie Mellon") |>
-  select(game_date, away, away_score, home, home_score)
-#> # A tibble: 11 × 5
-#>    game_date  away                away_score home            home_score
-#>    <chr>      <chr>                    <int> <chr>                <int>
-#>  1 2025-09-06 Carnegie Mellon             20 UChicago                 0
-#>  2 2025-09-13 Wis.-La Crosse              38 Carnegie Mellon         14
-#>  3 2025-09-20 Berry                        9 Carnegie Mellon         17
-#>  4 2025-10-04 McDaniel                     7 Carnegie Mellon         56
-#>  5 2025-10-11 Carnegie Mellon             27 Johns Hopkins           28
-#>  6 2025-10-18 Gettysburg                  20 Carnegie Mellon         44
-#>  7 2025-10-25 Carnegie Mellon             23 Muhlenberg              27
-#>  8 2025-11-01 Carnegie Mellon             70 Dickinson               29
-#>  9 2025-11-08 Franklin & Marshall         31 Carnegie Mellon         24
-#> 10 2025-11-15 Carnegie Mellon             20 Ursinus                 27
-#> 11 2025-11-22 Misericordia                17 Carnegie Mellon         24
+  select(game_date, away, away_score, home, home_score, winner)
+#> # A tibble: 11 × 6
+#>    game_date  away                away_score home            home_score winner            
+#>    <chr>      <chr>                    <int> <chr>                <int> <chr>             
+#>  1 2025-09-06 Carnegie Mellon             20 UChicago                 0 Carnegie Mellon   
+#>  2 2025-09-13 Wis.-La Crosse              38 Carnegie Mellon         14 Wis.-La Crosse    
+#>  3 2025-09-20 Berry                        9 Carnegie Mellon         17 Carnegie Mellon   
+#>  4 2025-10-04 McDaniel                     7 Carnegie Mellon         56 Carnegie Mellon   
+#>  5 2025-10-11 Carnegie Mellon             27 Johns Hopkins           28 Johns Hopkins     
+#>  6 2025-10-18 Gettysburg                  20 Carnegie Mellon         44 Carnegie Mellon   
+#>  7 2025-10-25 Carnegie Mellon             23 Muhlenberg              27 Muhlenberg        
+#>  8 2025-11-01 Carnegie Mellon             70 Dickinson               29 Carnegie Mellon   
+#>  9 2025-11-08 Franklin & Marshall         31 Carnegie Mellon         24 Franklin & Marsha…
+#> 10 2025-11-15 Carnegie Mellon             20 Ursinus                 27 Ursinus           
+#> 11 2025-11-22 Misericordia                17 Carnegie Mellon         24 Carnegie Mellon
 ```
 
 ### The play-by-play

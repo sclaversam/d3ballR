@@ -84,6 +84,10 @@ build_season <- function(season, teams = NULL, conference = NULL, max_requests =
   }
   built <- build_all_pbp(games$game_id, out_dir = out_dir, check_dir = check_dir, conf = conf,
                          loader = loader, season = season, index = idx)
+  # games ncaa.com's scoreboard shows no score for get the final printed on
+  # their stats.ncaa.org page
+  fill_game_list_scores(idx, built, names(stats_games),
+                        file = d3_dir("data-raw", "ncaa", paste0(season, "_games.csv")))
   write_build_report(season, c(teams, if (!is.null(conference)) paste0(match_conferences(conference), " teams")),
                      games, built, conf, check_dir, out_dir = out_dir, stats_games = stats_games)
   write_first_down_report(built, check_dir)
@@ -253,4 +257,43 @@ write_build_report <- function(season, teams, games, built, conf, check_dir,
   )
   writeLines(out, file.path(check_dir, "build_report.md"))
   invisible(out)
+}
+
+#' Fill the game list's missing final scores from saved stats.ncaa.org pages
+#'
+#' ncaa.com's scoreboard shows no score for some games (2025: the 6 week-1
+#' games it has no play-by-play for). When such a game was built from a
+#' saved stats.ncaa.org page, the final printed on that page (its line
+#' score) is written into the game list. Scores ncaa.com's scoreboard gives
+#' are never replaced. A final worked out from the plays (ncaa.com's last
+#' running score) is never used, so the game list's scores stay a check on
+#' the play-by-play, not a copy of it.
+#'
+#' @param games The season's game list ([ncaa_season_games()]).
+#' @param built Built games by `game_id` ([build_all_pbp()]); each carries
+#'   its final in `attr(, "finals")`, named by team.
+#' @param page_ids Ids of the games built from stats.ncaa.org pages.
+#' @param file The game list file to rewrite when a score is filled, or
+#'   NULL to only return the result.
+#' @return The game list, with the filled scores.
+#' @keywords internal
+fill_game_list_scores <- function(games, built, page_ids, file = NULL) {
+  todo <- which((is.na(games$home_score) | is.na(games$away_score)) &
+                  games$game_id %in% intersect(page_ids, names(built)))
+  filled <- 0L
+  for (i in todo) {
+    fin <- attr(built[[games$game_id[i]]], "finals")
+    h <- unname(fin[games$home[i]])
+    a <- unname(fin[games$away[i]])
+    if (length(h) == 1 && length(a) == 1 && !is.na(h) && !is.na(a)) {
+      games$home_score[i] <- as.integer(h)
+      games$away_score[i] <- as.integer(a)
+      filled <- filled + 1L
+    }
+  }
+  if (filled && !is.null(file)) {
+    utils::write.csv(games, file, row.names = FALSE, na = "")
+    message(filled, " final score(s) missing on ncaa.com's scoreboard filled from stats.ncaa.org pages")
+  }
+  games
 }

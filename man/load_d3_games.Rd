@@ -17,15 +17,21 @@ A tibble: \code{game_id} (ncaa.com's contest id), \code{season},
 \code{game_date}, \code{week} (ncaa.com's scoreboard week), \code{season_type}
 ("regular" or "postseason"), \code{bracket_round} (NCAA tournament round,
 1 for the first; NA otherwise), \code{home}, \code{away}, \code{home_score},
-\code{away_score}, \code{home_team_conference}, \code{away_team_conference} (NA for
+\code{away_score} (the final: ncaa.com's scoreboard, or for a game it shows
+no score for, the stats.ncaa.org page the game was built from),
+\code{winner} (the winning team's name, "tie", or NA with no score; 2025's
+one tie is CWRU at Rowan, called for weather), \code{home_team_conference},
+\code{away_team_conference} (NA for
 non-D3 teams and independents), \code{conference_game} (TRUE for a
 regular-season game between two teams of the same conference).
 }
 \description{
 One row per game on ncaa.com's Division III scoreboards, with the
-teams' conferences. Use it to find a game's \code{game_id} or a team's exact
-name, or to pick games (a conference's, the playoffs) before loading
-their plays. Released seasons ship with the package; a season built
+teams' conferences. Use it to find a game's \code{game_id}, a team's exact
+name or a game's result, or to pick games (a conference's, the
+playoffs) before loading their plays. For results, use this table rather
+than the play-by-play: a game called early can have an agreed final its
+plays don't add up to. Released seasons ship with the package; a season built
 with \code{\link[=build_season]{build_season()}} is read from where that saved it.
 }
 \examples{
