@@ -5,6 +5,21 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## CWRU at Rowan was called and declared a tie, not missing its 4th quarter
+
+Corrected 2026-12-09 (no change to the play-by-play). The one game that
+doesn't reconcile, CWRU at Rowan (`6496410`, 2025-09-06), was described as
+"missing its 4th quarter at the source". Sam asked whether the game had
+really stopped early, and it had: play was stopped by thunderstorms with
+2:07 left in the 3rd quarter, Rowan leading 17-14, and after about four
+hours of delays the coaches, officials and athletic directors declared a
+17-17 tie (CWRU and Rowan athletics releases, 2025-09-06). The play-by-play
+ends in the 3rd quarter at 17-14, so it is complete; the final was agreed,
+not scored, which is why the plays can't add up to it. The game stays in
+`known_exceptions.csv` with the corrected reason, and the README, Getting
+started, `pipeline.md`, `walkthrough.md`, the candidates file and the build
+report's wording ("known exceptions", not "known source gaps") now say so.
+
 ## `conference` argument in the three user functions
 
 Decided by Sam (2026-11-28): `load_d3_pbp()`, `load_d3_games()` and

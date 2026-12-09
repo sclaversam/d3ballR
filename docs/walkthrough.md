@@ -822,7 +822,7 @@ Run with `OFFLINE=1 Rscript scripts/build_season.R 2025`, then
 | Check | Result |
 |---|---|
 | Games built | 1,263 of 1,263 |
-| Score reconciliation | 1,262 of 1,263 (CWRU at Rowan, a source gap) |
+| Score reconciliation | 1,262 of 1,263 (CWRU at Rowan, called in the 3rd quarter and declared a 17-17 tie) |
 | Series exceptions | 128 of 70,824 series, all inside `situation_suspect` series |
 | `situation_suspect` rows | 1,260 |
 | Yards + penalty = ball's move (`ball_movement.csv`) | 143,869 of 144,181 (99.78%); penalty breaks 43, all source |

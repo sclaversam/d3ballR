@@ -217,8 +217,10 @@ pbp |>
 ```
 
 **One game doesn't add up.** For 1,262 of the 1,263 games, the points in
-the play-by-play add up to the final score. In the other (CWRU at Rowan,
-2025-09-06), ncaa.com's play-by-play is missing its 4th quarter.
+the play-by-play add up to the final score. The other, CWRU at Rowan
+(2025-09-06), was stopped by thunderstorms with 2:07 left in the 3rd
+quarter, Rowan leading 17-14, and declared a 17-17 tie. Its play-by-play is
+complete; the final was agreed, not scored.
 
 **Building it yourself.** `build_season()` makes the same table by scraping
 ncaa.com: a whole season, or some teams' or a conference's games

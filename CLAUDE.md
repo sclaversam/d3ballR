@@ -113,7 +113,7 @@ filter or `season`, not a new pipeline.
 - **Validate against the data, not one game.** After any parser change,
   rebuild from the cache (`OFFLINE=1 Rscript scripts/build_season.R 2025`)
   and check `checks/2025/` (score reconciliation must stay at every game
-  but the known source gaps; the series and clock checks must stay clean
+  but the known exceptions; the series and clock checks must stay clean
   or explained), then run `devtools::test()`. Run R with a UTF-8 locale
   (`LC_ALL=C.UTF-8` in the cloud) or accented names are written as
   `<U+00F6>`.

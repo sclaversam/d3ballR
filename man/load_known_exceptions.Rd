@@ -2,7 +2,7 @@
 % Please edit documentation in R/ncaa.R
 \name{load_known_exceptions}
 \alias{load_known_exceptions}
-\title{Games whose score can't reconcile because of a gap in the source}
+\title{Games whose score can't reconcile for a reason outside the parser}
 \usage{
 load_known_exceptions(
   file = d3_dir("data-raw", "ncaa", "known_exceptions.csv")
@@ -17,10 +17,11 @@ missing).
 }
 \description{
 \code{data-raw/ncaa/known_exceptions.csv} (\code{game_id}, \code{reason}) lists games
-where ncaa.com's own data is incomplete or inconsistent (a play-by-play
-that stops early, a game called off with a final that doesn't match its
-plays). The build report lists them apart from real failures, and the
-score test skips them with the reason. Only source gaps belong here;
-anything the parser can fix gets a generic fix instead.
+whose plays can't add up to the final: a game called early with an
+agreed final (2025: CWRU at Rowan, declared a 17-17 tie in the 3rd
+quarter at 17-14), or a source that is incomplete or inconsistent. The
+build report lists them apart from real failures, and the score test
+skips them with the reason. Anything the parser can fix gets a generic
+fix instead.
 }
 \keyword{internal}

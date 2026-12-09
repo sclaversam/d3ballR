@@ -14,7 +14,7 @@ test_that("sum of score_pts by team equals the final score, for every built game
     counts <- utils::read.csv(counts_file, na.strings = "", colClasses = c(game_id = "character"))
     built <- sub("\\.csv$", "", list.files(pbp_dir, pattern = "\\.csv$"))
     expect_setequal(counts$game_id, built)
-    # games listed as known source gaps are checked in their own test below
+    # games listed as known exceptions are checked in their own test below
     known <- load_known_exceptions(file.path(top, "data-raw/ncaa/known_exceptions.csv"))$game_id
     for (i in which(!counts$game_id %in% known)) {
       g <- utils::read.csv(file.path(pbp_dir, paste0(counts$game_id[i], ".csv")), na.strings = "")
@@ -26,7 +26,7 @@ test_that("sum of score_pts by team equals the final score, for every built game
   }
 })
 
-# Known source exceptions (data-raw/ncaa/known_exceptions.csv): skipped with
+# Known exceptions (data-raw/ncaa/known_exceptions.csv): skipped with
 # the reason, but a listed game that now reconciles fails, so the list
 # doesn't go stale.
 local({
@@ -34,7 +34,7 @@ local({
   exc <- load_known_exceptions(file.path(top, "data-raw/ncaa/known_exceptions.csv"))
   for (k in seq_len(nrow(exc))) {
     id <- exc$game_id[k]
-    test_that(paste("known source exception", id), {
+    test_that(paste("known exception", id), {
       # game ids are ncaa.com contest ids (no season in them): find the
       # season folder that has the game
       seasons <- list.files(file.path(top, "pbp"), pattern = "^\\d{4}$")
@@ -49,7 +49,7 @@ local({
       ok <- identical(team_points(g, r$away), as.integer(r$away_final)) &&
         identical(team_points(g, r$home), as.integer(r$home_final))
       expect_false(ok, label = paste(id, "reconciles now: remove it from known_exceptions.csv"))
-      skip(paste0(id, " is a known source gap: ", exc$reason[k]))
+      skip(paste0(id, " is a known exception: ", exc$reason[k]))
     })
   }
 })

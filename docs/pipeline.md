@@ -9,8 +9,10 @@ definitions are in [`schema.md`](schema.md).
 - **Built:** all 1,263 games in the 2025 game list, in `pbp/2025/`: 1,254
   from ncaa.com, 9 from saved stats.ncaa.org pages.
 - **Reconciled:** 1,262 of 1,263 match the final score. The other,
-  `6496410` (Case Western Reserve at Rowan), is missing its 4th quarter on
-  both sites.
+  `6496410` (Case Western Reserve at Rowan), was stopped by thunderstorms
+  with 2:07 left in the 3rd quarter (Rowan 17-14) and declared a 17-17 tie
+  by the coaches, officials and athletic directors. Its play-by-play is
+  complete; the final was agreed, not scored.
 - **Tests:** the test suite passes.
 - **Generic:** nothing in `R/` assumes a team or season. A conference's
   games are `build_season(2025, conference = "CC")`.
@@ -108,7 +110,7 @@ Run on every build; reports in `checks/{season}/`. 2025 results:
 
 | Report | Checks | 2025 result |
 |---|---|---|
-| `build_report.md`, `score_reconciliation.csv` | Every game's points by team, summed from `score_pts`, equal the final (ncaa.com scoreboard). Also lists the games built from stats.ncaa.org, pending and failed games, and unclassified rows. | 1,262 of 1,263 (the other is a known source gap) |
+| `build_report.md`, `score_reconciliation.csv` | Every game's points by team, summed from `score_pts`, equal the final (ncaa.com scoreboard). Also lists the games built from stats.ncaa.org, pending and failed games, and unclassified rows. | 1,262 of 1,263 (the other, CWRU at Rowan, was called in the 3rd quarter and declared a tie) |
 | `conference_check.csv` | Each game's conference columns and `conference_game` (same conference, regular season). | |
 | `first_downs.md` | Series formed from the situation alone (`segment_series()`). Each must have exactly one `new_series` row, on its first snap row. Also: counts by cause and edge cases. | 128 exceptions in 70,824 series (0.2%), all `situation_suspect` (see Known issues). |
 | `kickoff_possession.csv` | Each kickoff's kicking and receiving team, the rule that decided it, and any disagreement. | |
@@ -171,7 +173,9 @@ run over every built game: score reconciliation, the clock invariants, and
   problems. Checked by Sam on stats.ncaa.org (2026-11-17), recorded in the file's
   `stats_ncaa_result` column: both "big portion missing" games are the same
   there (`6496410` has no 4th quarter, `6461643` only the first half), so
-  they stay as they are.
+  they stay as they are. `6496410` turned out not to be missing anything:
+  the game was called in the 3rd quarter and declared a tie (see
+  Reconciled, above).
 - **Elmhurst at Washington U. (`6461643`) covers only the first half:**
   ncaa.com's file (and stats.ncaa.org, checked by Sam 2026-11-17) ends
   after the 2nd quarter with "End of game". It reconciles (all 17 points
@@ -233,7 +237,7 @@ section after every batch.
 | HTTP 500 / 502 retried by the build, eating the budget | `fetch_ncaa_json()` remembers HTTP errors for the run and doesn't retry | 6 week-1 games |
 | "(00:00)" printed on nearly every play | `stated_clock_anchors()`: when most printed clocks are 00:00, every 00:00 reading in that game is dropped | `6461790` |
 | Punt "Touchback" with a penalty in the same line | touchback clues skip lines that have a penalty | `6462343` |
-| Source gap: play-by-play ends after Q3 | listed in `known_exceptions.csv` | `6496410` (`6462325` was listed too; batch 2's defensive-PAT rule fixed it) |
+| Game called in Q3 and declared a tie: the plays can't add up to the agreed final | listed in `known_exceptions.csv` | `6496410` (`6462325` was listed too; batch 2's defensive-PAT rule fixed it) |
 
 ### Batch 2 (2025 weeks 2-3, 180 new games, 2026-11-05)
 
@@ -317,7 +321,8 @@ read), 44 reconcile (`6529896` was a source gap, fixed later from stats.ncaa.org
 2. **Centennial 2025**: done.
 3. **All of D3 2025** (done 2026-11-17): `build_season(2025)`. The game
    list is ncaa.com's (1,263 games); all 1,263 built, 1,262 reconcile (the other,
-   `6496410`, is missing its 4th quarter on both sites). 9 come from saved
+   `6496410`, was called for thunderstorms in the 3rd quarter at Rowan
+   17-14 and declared a 17-17 tie). 9 come from saved
    stats.ncaa.org pages: the 6 week-1 games ncaa.com has no play-by-play
    for, the national semifinal `6529905`, and two games whose ncaa.com
    file doesn't reconcile (`6461552`, `6529896`).
