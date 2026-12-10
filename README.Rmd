@@ -24,20 +24,17 @@ gap for Division III.
 ## Status: the 2025 season
 
 - **Coverage:** every game on ncaa.com's 2025 Division III scoreboards:
-  1,263 games, regular season through the Stagg Bowl.
-- **Shape:** one row per event, 68 columns ([schema](docs/schema.md)). Names
-  follow cfbfastR where an equivalent exists.
-- **Checks:** 1,262 of 1,263 games' play-by-play points reconcile with the
-  final score, and every validation report is clean or explains its
-  exceptions. The other game, CWRU at Rowan, was stopped by thunderstorms
-  with 2:07 left in the 3rd quarter (Rowan 17-14) and declared a 17-17 tie:
-  its play-by-play is complete, but the final was agreed, not scored.
-- **Generic:** nothing assumes a team or season.
+  1,263 games and 206,670 plays, regular season through the Stagg Bowl.
+- **Checks:** in 1,262 of 1,263 games, the play-by-play's points add up to
+  the final score. The other, CWRU at Rowan, was stopped by thunderstorms
+  in the 3rd quarter (Rowan 17-14) and declared a 17-17 tie: its
+  play-by-play is complete, but the final was agreed, not scored.
 
 ## Install
 
 ```{r install, eval = FALSE}
-# install.packages("remotes")
+# installs remotes first if you don't have it
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
 remotes::install_github("sclaversam/d3ballR")
 ```
 
@@ -67,6 +64,15 @@ load_d3_conferences() |> head(5)
 
 `load_d3_teams()` also lists D3 teams' non-D3 opponents, with no
 conference.
+
+The loaders and `build_season()` pick games with these names:
+
+- **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
+- **`conference`:** a name or code ("Centennial Conference" or "CC"). It
+  keeps every game a conference's teams played, non-conference and playoff
+  games included.
+- **Both:** games matching either are kept. A misspelled name gets a
+  suggestion.
 
 ### The game list
 
@@ -149,83 +155,78 @@ team's season takes about 4 minutes and a whole season about 2 hours; a
 second run is instant.
 
 ```{r build, eval = FALSE}
-cmu <- build_season(2025, teams = "Carnegie Mellon")
+cmu <- build_season(2025, teams = "Carnegie Mellon", check_dir = "checks")
 ```
 
 Only 2025 has been validated, so check other seasons' results:
-`build_season(..., check_dir = "checks")` writes the validation reports.
+`check_dir` writes the validation reports.
 
-For a full walkthrough, see the **Getting started** vignette
-([source](vignettes/d3ballR.Rmd)). To read it in R, install with
-`remotes::install_github("sclaversam/d3ballR", build_vignettes = TRUE)`,
-then run `vignette("d3ballR")`. The **Exploring Division III football**
-vignette ([source](vignettes/exploring-d3-football.Rmd),
-`vignette("exploring-d3-football")`) is example analysis: run/pass mix,
-fourth downs, drive outcomes by field position, halftime leads, margins of
-victory and penalties. To step through examples yourself, open
+## Vignettes
+
+- **[Getting started](vignettes/d3ballR.Rmd):** Carnegie Mellon's season
+  and the Centennial, using every function: finding names, results, plays,
+  reading a play correctly, joining results to plays, and building a season
+  yourself.
+- **[Exploring Division III football](vignettes/exploring-d3-football.Rmd):**
+  example analysis of 2025 with charts: run/pass mix, fourth downs, drive
+  outcomes by field position, halftime leads, margins of victory and
+  penalties.
+
+To read them in R, with their output and charts, install with
+`build_vignettes = TRUE`:
+
+```{r vignettes, eval = FALSE}
+remotes::install_github("sclaversam/d3ballR", build_vignettes = TRUE)
+vignette("d3ballR")
+vignette("exploring-d3-football")
+```
+
+To step through examples line by line, open
 [examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio or VS Code.
 
-### Picking games
-
-`load_d3_pbp()`, `load_d3_games()` and `build_season()` take `teams` and
-`conference` (`load_d3_teams()` takes `conference`):
-
-- **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
-  Look them up with `load_d3_teams()`.
-- **`conference`:** a name or code ("Centennial Conference" or "CC"; all
-  of them in `load_d3_conferences()`). It keeps every game a
-  conference's teams played, non-conference and playoff games included.
-- **Both:** games matching either are kept. A misspelled name gets a
-  suggestion.
-
 ## What's in each row
+
+`load_d3_pbp()` has 68 columns, one row per play:
 
 | Group | Columns |
 |---|---|
 | Game | `game_id`, `season`, `game_date`, `week`, `season_type`, `home`, `away`, conferences, `conference_game` |
 | Order | `play_index` (order within the game), `drive_number`, `drive_play_number`, `period` (1-4, 5+ for overtime), `half` |
 | Clock | `clock_start`, `clock_end` (`"MM:SS"` left in the quarter at the snap and when the play ended; NA when not known exactly), `clock_start_at_most`, `clock_start_at_least` (the range the snap's clock lies in), and the same four as integer seconds left in the game (`secs_left_start`, ...; 3:50 in the 2nd quarter is 2030). NA in overtime |
-| Situation | possession, score before the play, `down`, `distance`, `yards_to_goal`, `Goal_To_Go`, and the next snap's situation |
-| Play | `play_type`, `yards_gained`, outcome flags (rush, pass, sack, turnover, touchdown, ...), scoring, `drive_result` |
-| Series | `new_series`, `situation_suspect` (ncaa.com's down / distance contradicts the plays before) |
-| Penalties | signed yards, penalized team, no-play, declined, raw text |
-| Audit | raw `situation`, raw `play_text` |
+| Situation | `pos_team` (offense), `def_pos_team`, the score before the play, `down`, `distance`, `yards_to_goal`, `Goal_To_Go` |
+| Play | `play_type`, `scrimmage_play`, `yards_gained`, flags (`rush`, `pass_attempt`, `completion`, `sack`, `int`, `fumble_vec`, `turnover`, `touchdown`, ...), kick and return yards |
+| Scoring and drives | `score_pts`, `scoring_play`, `td_team`, `drive_result` |
+| Series | `new_series`, `situation_suspect` (ncaa.com's down, distance or spot contradicts the plays before) |
+| Penalties | `penalty_flag`, `penalty_yards_signed`, `penalized_team`, `penalty_no_play`, `penalty_declined` |
+| Source text | `situation`, `play_text`, `penalty_play_text`: ncaa.com's text, as printed |
 
-Every column is defined in **[docs/schema.md](docs/schema.md)**.
+Every column, and the game list's, team list's and conference list's, is
+defined in **[docs/schema.md](docs/schema.md)**.
 
-## Repository layout
+## For contributors
+
+How the data is built and checked:
+
+- **[docs/pipeline.md](docs/pipeline.md):** the pipeline's stages, how to
+  run it, what's checked, known issues, and the roadmap.
+- **[docs/functions.md](docs/functions.md):** every function (the 5 for
+  users, and the internal ones by pipeline stage), with its inputs and
+  output.
+- **[docs/CHANGELOG.md](docs/CHANGELOG.md)** and
+  **[docs/walkthrough.md](docs/walkthrough.md):** every change to the
+  output, the decisions behind it, and worked examples.
 
 ```
 R/                 package code (pipeline stages; see docs/pipeline.md)
 tests/testthat/    unit tests + data tests over every built game
-scripts/           build_season.R (build into pbp/, checks/), release_season.R (make release files)
+vignettes/         d3ballR.Rmd (Getting started), exploring-d3-football.Rmd (example analysis)
+examples/          try_d3ballR.R, a script to step through
+scripts/           build_season.R, release_season.R, render_readme.R, functions_md.R
 pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known exceptions, saved stats.ncaa.org pages (response cache: gitignored)
-examples/          try_d3ballR.R, a script to step through
-vignettes/         d3ballR.Rmd (Getting started) and exploring-d3-football.Rmd (example analysis)
 docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
-## Docs
-
-- **[Getting started vignette](vignettes/d3ballR.Rmd):** a walkthrough of
-  Carnegie Mellon's season and the Centennial, using every function: names,
-  results, plays, reading a play, joining results to plays, and building a
-  season yourself.
-- **[Exploring Division III football](vignettes/exploring-d3-football.Rmd):**
-  example analysis of the 2025 season, with charts.
-- **[docs/schema.md](docs/schema.md):** every column, and the conventions for
-  reading them.
-- **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run
-  it, what's checked, known issues, and the roadmap.
-- **[docs/functions.md](docs/functions.md):** every function (the 5 for
-  users, and the internal ones by pipeline stage), with its inputs and
-  output.
-- **[docs/CHANGELOG.md](docs/CHANGELOG.md):** how it got here, and the
-  decisions made along the way.
-
-## Roadmap
-
-CMU 2025 → Centennial Conference 2025 → all of D3 2025 → a package
+Roadmap: CMU 2025 → Centennial Conference 2025 → all of D3 2025 → package
 release (done) → other seasons.
