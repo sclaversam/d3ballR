@@ -5,7 +5,7 @@
 # In VS Code (with the "R" extension by REditorSupport): Cmd+Shift+P ->
 # "R: Create R terminal" first, then Cmd+Enter the same way.
 #
-# Worked examples with their output: docs/getting_started.md.
+# The full walkthrough: the Getting started vignette, vignette("d3ballR").
 # What every column means: docs/schema.md.
 
 # ---- 1. Install (once) -------------------------------------------------------

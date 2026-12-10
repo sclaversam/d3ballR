@@ -228,10 +228,11 @@ cmu <- build_season(2025, teams = "Carnegie Mellon")
 Only 2025 has been validated, so check other seasons' results:
 `build_season(..., check_dir = "checks")` writes the validation reports.
 
-For more examples with their output, see
-**[Getting started](docs/getting_started.md)**. To step through examples
-yourself, open [examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio
-or VS Code.
+For a full walkthrough, see the **Getting started** vignette
+([source](vignettes/d3ballR.Rmd)). To read it in R, install with
+`remotes::install_github("sclaversam/d3ballR", build_vignettes = TRUE)`,
+then run `vignette("d3ballR")`. To step through examples yourself, open
+[examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio or VS Code.
 
 ### Picking games
 
@@ -251,7 +252,8 @@ or VS Code.
 | Group | Columns |
 |---|---|
 | Game | `game_id`, `season`, `game_date`, `week`, `season_type`, `home`, `away`, conferences, `conference_game` |
-| Drive and clock | `drive_number`, `period`, exact snap and end clocks, the snap-clock range, seconds remaining |
+| Order | `play_index` (order within the game), `drive_number`, `drive_play_number`, `period` (1-4, 5+ for overtime), `half` |
+| Clock | `clock_start`, `clock_end` (`"MM:SS"` left in the quarter at the snap and when the play ended; NA when not known exactly), `clock_start_at_most`, `clock_start_at_least` (the range the snap's clock lies in), and the same four as integer seconds left in the game (`secs_left_start`, ...; 3:50 in the 2nd quarter is 2030). NA in overtime |
 | Situation | possession, score before the play, `down`, `distance`, `yards_to_goal`, `Goal_To_Go`, and the next snap's situation |
 | Play | `play_type`, `yards_gained`, outcome flags (rush, pass, sack, turnover, touchdown, ...), scoring, `drive_result` |
 | Series | `new_series`, `situation_suspect` (ncaa.com's down / distance contradicts the plays before) |
@@ -270,14 +272,16 @@ pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known exceptions, saved stats.ncaa.org pages (response cache: gitignored)
 examples/          try_d3ballR.R, a script to step through
-docs/              getting_started.md, schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
+vignettes/         d3ballR.Rmd, the Getting started vignette
+docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
 ## Docs
 
-- **[docs/getting_started.md](docs/getting_started.md):** worked examples
-  with their output: the game list, one play's every column, one drive,
-  penalties, and a few summaries.
+- **[Getting started vignette](vignettes/d3ballR.Rmd):** a walkthrough of
+  Carnegie Mellon's season and the Centennial, using every function: names,
+  results, plays, reading a play, joining results to plays, and building a
+  season yourself.
 - **[docs/schema.md](docs/schema.md):** every column, and the conventions for
   reading them.
 - **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run

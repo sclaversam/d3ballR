@@ -36,6 +36,12 @@ filter or `season`, not a new pipeline.
 - `docs/functions.md`: every function, by stage, generated from the roxygen
   headers. After adding, removing or re-documenting a function, rerun
   `Rscript scripts/functions_md.R` (`test-functions-md.R` fails otherwise).
+- `vignettes/d3ballR.Rmd`: the Getting started vignette (CMU and the
+  Centennial, every user function). Its code runs at build time
+  (`devtools::build_rmd("vignettes/d3ballR.Rmd")`, `devtools::check()`);
+  pandoc comes from RStudio: set `RSTUDIO_PANDOC` to
+  `/Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/aarch64`
+  when running R from a terminal.
 - `docs/CHANGELOG.md`: history and decisions (including every divergence from
   cfbfastR). Add an entry for each change to the output.
 - `docs/walkthrough.md`: the recent changes worked through, with full
