@@ -159,32 +159,60 @@ match_conferences <- function(conference) {
 #'
 #' The teams are those in the Division III data, which includes D3 teams'
 #' non-D3 opponents (Buffalo, Bucknell, NAIA schools). Their `conference`
-#' is NA, as it is for D3 independents: ncaa.com doesn't tag every
-#' opponent, so the data can't say which untagged teams are D3.
-#' `ncaa_conference_tag` is ncaa.com's own tag, to see why.
+#' is NA, as it is for D3 independents; `d3` says which teams are Division
+#' III. It comes from ncaa.com's conference tag where there is one (a D3
+#' conference or "diii-independent" is D3; a D-I or D-II conference is
+#' not), and otherwise from `inst/extdata/team_divisions.csv`, where each
+#' untagged team was checked by hand with its source (2025: 20 teams, one
+#' of them D3). A season whose untagged teams haven't been checked yet
+#' has NA there.
 #'
 #' @param seasons Season years. Default: the latest released season.
 #' @param conference Keep only these conferences' teams, by name or code
 #'   ("Centennial Conference" or "CC"), or NULL for every team.
 #' @return A tibble: `season`, `team` (ncaa.com's short name, as `teams =`
 #'   takes it), `conference`, `conference_code` (NA with no D3 conference),
-#'   `ncaa_conference_tag` (ncaa.com's tag: "centennial", "diii-independent",
+#'   `d3` (TRUE for a Division III team), `ncaa_conference_tag` (ncaa.com's
+#'   tag: "centennial", "diii-independent",
 #'   a D-I or D-II conference such as "nec", or NA with no tag).
 #' @examples
 #' teams <- load_d3_teams()
 #' teams[teams$team == "Carnegie Mellon", ]
 #' load_d3_teams(conference = "CC")  # the Centennial's teams
+#' teams[!teams$d3, ]                 # the non-D3 opponents
 #' @export
 load_d3_teams <- function(seasons = latest_season(), conference = NULL) {
   out <- dplyr::bind_rows(lapply(seasons, function(s) {
     t <- utils::read.csv(game_list_file(s, "conferences"), na.strings = "")
     t$season <- as.integer(t$season)
     t$ncaa_conference_tag <- t$ncaa_conference
+    t$d3 <- team_is_d3(t$season, t$team, t$conference, t$ncaa_conference_tag)
     t <- t[order(is.na(t$conference_code), t$conference_code, t$team), ]
-    tibble::as_tibble(t[, c("season", "team", "conference", "conference_code", "ncaa_conference_tag")])
+    tibble::as_tibble(t[, c("season", "team", "conference", "conference_code", "d3", "ncaa_conference_tag")])
   }))
   if (!is.null(conference)) out <- out[out$conference %in% match_conferences(conference), , drop = FALSE]
   out
+}
+
+#' Which teams are Division III
+#'
+#' A team in a D3 conference, or tagged "diii-independent" by ncaa.com, is
+#' D3; a team ncaa.com tags with any other conference (a D-I or D-II one)
+#' is not. A team with no tag is looked up in
+#' `inst/extdata/team_divisions.csv`, which records each one checked by
+#' hand with its affiliation and source; one not listed there is NA.
+#'
+#' @param season,team,conference,tag Equal-length vectors from the
+#'   conference table (`tag` is ncaa.com's conference tag).
+#' @return Logical vector: TRUE for D3, FALSE for not, NA when unknown.
+#' @keywords internal
+team_is_d3 <- function(season, team, conference, tag) {
+  checked <- utils::read.csv(d3_extdata("team_divisions.csv"), na.strings = "")
+  hit <- match(paste(season, team), paste(checked$season, checked$team))
+  dplyr::case_when(!is.na(conference) ~ TRUE,
+                   tag %in% "diii-independent" ~ TRUE,
+                   !is.na(tag) ~ FALSE,
+                   TRUE ~ as.logical(checked$d3[hit]))
 }
 
 #' List the conferences

@@ -372,12 +372,12 @@ plays don't add up to (2025: CWRU at Rowan).
 | 13 | `away_team_conference` | character | Away team's conference. | As above. | |
 | 14 | `conference_game` | logical | A regular-season game between two teams of the same conference. | Never NA. | As in the play-by-play. |
 
-## The team list (`load_d3_teams()`, 5 columns)
+## The team list (`load_d3_teams()`, 6 columns)
 
 One row per team per season: every team in that season's game list. It
-includes D3 teams' non-D3 opponents. ncaa.com doesn't tag every opponent,
-so the data can't say which untagged teams are D3; there is no D3 flag.
-2025: 280 teams, 239 in a D3 conference.
+includes D3 teams' non-D3 opponents; `d3` says which are Division III.
+2025: 280 teams, 239 in a D3 conference, 241 D3 in all (Keystone and Anna
+Maria are independents), 39 not.
 
 | # | Column | Type | Definition | NA when | Notes |
 |---|---|---|---|---|---|
@@ -385,7 +385,8 @@ so the data can't say which untagged teams are D3; there is no D3 flag.
 | 2 | `team` | character | ncaa.com's short name, as `teams =` takes it. | Never NA. | Teams are matched across seasons by this name. |
 | 3 | `conference` | character | The team's D3 conference that season. | No D3 conference: an independent or a non-D3 opponent (2025: 41). | Its most common tag on that season's scoreboards, named through `inst/extdata/conference_names.csv`. |
 | 4 | `conference_code` | character | The conference's code ("CC"). | As `conference`. | |
-| 5 | `ncaa_conference_tag` | character | ncaa.com's conference tag: "centennial", "diii-independent", or a D-I / D-II conference such as "nec". | ncaa.com gave none (2025: 20 teams, mostly NAIA opponents). | Raw source value, to see why `conference` is NA. |
+| 5 | `d3` | logical | TRUE for a Division III team. | A team with no ncaa.com tag that hasn't been checked (none in 2025). | From the tag where there is one: a D3 conference or "diii-independent" is TRUE, a D-I or D-II conference FALSE. Untagged teams come from `inst/extdata/team_divisions.csv`, checked by hand with a source for each (2025: 20 teams; only Anna Maria is D3, the rest are NAIA, USCAA or NCCAA schools). |
+| 6 | `ncaa_conference_tag` | character | ncaa.com's conference tag: "centennial", "diii-independent", or a D-I / D-II conference such as "nec". | ncaa.com gave none (2025: 20 teams, mostly NAIA opponents). | Raw source value, to see why `conference` is NA. |
 
 ## The conference list (`load_d3_conferences()`, 4 columns)
 

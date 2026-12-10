@@ -5,6 +5,21 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## `load_d3_teams()` gets a `d3` column
+
+Decided by Sam (2026-12-10). `d3` is TRUE for a Division III team, with no
+unknowns in 2025: 241 D3 teams, 39 not. It comes from ncaa.com's
+conference tag where there is one (a D3 conference or "diii-independent"
+is D3; a D-I or D-II conference is not). The 20 teams ncaa.com leaves
+untagged were each checked by hand against a source (the NAIA's 2025
+rankings, conference results, school sites) and recorded in
+`inst/extdata/team_divisions.csv` with the affiliation and source URL:
+Anna Maria is NCAA D3; Apprentice (USCAA), Virginia-Lynchburg (NCCAA) and
+17 NAIA schools are not. Internal `team_is_d3()` applies the rule; an
+untagged team in a later season that hasn't been checked is NA. Found while
+checking: Anna Maria joined the MASCAC in 2025, but ncaa.com gives it no
+conference tag, so its `conference` stays NA (the source's value).
+
 ## Two lookup functions: `load_d3_teams()` and `load_d3_conferences()`
 
 Decided by Sam (2026-12-09). Two new user functions, for the spellings

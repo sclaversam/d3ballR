@@ -21,6 +21,7 @@ build after the last change (2026-11-28). The short history is in
 
 **Contents**
 
+- [Which teams are D3: the `d3` column](#which-teams-are-d3-the-d3-column)
 - [Looking up names: `load_d3_teams()` and `load_d3_conferences()`](#looking-up-names-load_d3_teams-and-load_d3_conferences)
 - [Game results: `winner`, and every final score](#game-results-winner-and-every-final-score)
 0. [A `conference` argument in the three user functions](#0-a-conference-argument-in-the-three-user-functions)
@@ -44,6 +45,30 @@ build after the last change (2026-11-28). The short history is in
 11. [Still open](#11-still-open)
 
 ---
+
+## Which teams are D3: the `d3` column
+
+**Plain explanation.** The team list includes the non-D3 schools D3 teams
+played. ncaa.com's conference tag says which are D3 for most teams, but
+20 had no tag at all, so a "D3 teams only" filter wasn't possible. Each of
+the 20 was looked up and recorded with its source.
+
+**The rule now.** A D3 conference or "diii-independent" tag: TRUE. A D-I
+or D-II conference tag: FALSE. No tag: the hand-checked table
+`inst/extdata/team_divisions.csv`; NA if a team isn't in it yet.
+
+**Examples.**
+
+| team | conference | ncaa_conference_tag | d3 | why |
+|---|---|---|---|---|
+| Carnegie Mellon | Centennial Conference | centennial | TRUE | D3 conference |
+| Keystone | NA | diii-independent | TRUE | D3 independent tag |
+| Buffalo | NA | mac | FALSE | Division I conference |
+| Anna Maria | NA | NA | TRUE | checked: NCAA D3 (joined the MASCAC in 2025) |
+| Apprentice | NA | NA | FALSE | checked: USCAA |
+| Madonna | NA | NA | FALSE | checked: NAIA |
+
+**2025 totals:** 241 D3 teams, 39 not, 0 unknown.
 
 ## Looking up names: `load_d3_teams()` and `load_d3_conferences()`
 

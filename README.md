@@ -54,17 +54,17 @@ conference names and codes:
 
 ``` r
 load_d3_teams(conference = "CC")
-#> # A tibble: 8 × 5
-#>   season team                conference            conference_code ncaa_conference_tag
-#>    <int> <chr>               <chr>                 <chr>           <chr>              
-#> 1   2025 Carnegie Mellon     Centennial Conference CC              centennial         
-#> 2   2025 Dickinson           Centennial Conference CC              centennial         
-#> 3   2025 Franklin & Marshall Centennial Conference CC              centennial         
-#> 4   2025 Gettysburg          Centennial Conference CC              centennial         
-#> 5   2025 Johns Hopkins       Centennial Conference CC              centennial         
-#> 6   2025 McDaniel            Centennial Conference CC              centennial         
-#> 7   2025 Muhlenberg          Centennial Conference CC              centennial         
-#> 8   2025 Ursinus             Centennial Conference CC              centennial
+#> # A tibble: 8 × 6
+#>   season team                conference            conference_code d3    ncaa_conference_tag
+#>    <int> <chr>               <chr>                 <chr>           <lgl> <chr>              
+#> 1   2025 Carnegie Mellon     Centennial Conference CC              TRUE  centennial         
+#> 2   2025 Dickinson           Centennial Conference CC              TRUE  centennial         
+#> 3   2025 Franklin & Marshall Centennial Conference CC              TRUE  centennial         
+#> 4   2025 Gettysburg          Centennial Conference CC              TRUE  centennial         
+#> 5   2025 Johns Hopkins       Centennial Conference CC              TRUE  centennial         
+#> 6   2025 McDaniel            Centennial Conference CC              TRUE  centennial         
+#> 7   2025 Muhlenberg          Centennial Conference CC              TRUE  centennial         
+#> 8   2025 Ursinus             Centennial Conference CC              TRUE  centennial
 
 load_d3_conferences() |> head(5)
 #> # A tibble: 5 × 4
@@ -78,7 +78,7 @@ load_d3_conferences() |> head(5)
 ```
 
 `load_d3_teams()` also lists D3 teams' non-D3 opponents, with no
-conference.
+conference; its `d3` column marks which teams are Division III.
 
 The loaders and `build_season()` pick games with these names:
 

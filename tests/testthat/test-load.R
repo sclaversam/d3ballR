@@ -128,7 +128,7 @@ test_that("latest_season() is the newest season shipped, and the loaders default
 test_that("load_d3_teams(): every team in the game list, once per season, with its conference", {
   t <- load_d3_teams(2025)
   g <- load_d3_games(2025)
-  expect_named(t, c("season", "team", "conference", "conference_code", "ncaa_conference_tag"))
+  expect_named(t, c("season", "team", "conference", "conference_code", "d3", "ncaa_conference_tag"))
   expect_setequal(t$team, unique(c(g$home, g$away)))
   expect_false(anyDuplicated(paste(t$season, t$team)) > 0)
   cmu <- t[t$team == "Carnegie Mellon", ]
@@ -152,4 +152,25 @@ test_that("load_d3_conferences(): each D3 conference once, with its team count",
   expect_equal(k$n_teams[k$conference_code == "CC"], 8L)
   # every code it lists works as conference =
   expect_silent(match_conferences(k$conference_code))
+})
+
+test_that("load_d3_teams()$d3: conference teams and checked teams are D3, tagged non-D3 teams aren't, none unknown in 2025", {
+  t <- load_d3_teams(2025)
+  expect_type(t$d3, "logical")
+  expect_false(anyNA(t$d3))
+  expect_true(all(t$d3[!is.na(t$conference)]))
+  expect_true(t$d3[t$team == "Keystone"])    # diii-independent
+  expect_false(t$d3[t$team == "Buffalo"])    # MAC, Division I
+  expect_true(t$d3[t$team == "Anna Maria"])  # untagged, checked: NCAA D3
+  expect_false(t$d3[t$team == "Madonna"])    # untagged, checked: NAIA
+  expect_equal(sum(!t$d3), 39L)  # 41 without a D3 conference, less Keystone and Anna Maria
+  # every team in the checked list is one ncaa.com left untagged that season
+  checked <- utils::read.csv(d3_extdata("team_divisions.csv"))
+  untagged <- t[is.na(t$ncaa_conference_tag), ]
+  expect_setequal(paste(checked$season, checked$team), paste(untagged$season, untagged$team))
+  expect_false(anyNA(checked$source))
+})
+
+test_that("team_is_d3() is NA for an untagged team nobody has checked", {
+  expect_true(is.na(team_is_d3(2099L, "Nowhere St.", NA_character_, NA_character_)))
 })

@@ -15,7 +15,8 @@ load_d3_teams(seasons = latest_season(), conference = NULL)
 \value{
 A tibble: \code{season}, \code{team} (ncaa.com's short name, as \verb{teams =}
 takes it), \code{conference}, \code{conference_code} (NA with no D3 conference),
-\code{ncaa_conference_tag} (ncaa.com's tag: "centennial", "diii-independent",
+\code{d3} (TRUE for a Division III team), \code{ncaa_conference_tag} (ncaa.com's
+tag: "centennial", "diii-independent",
 a D-I or D-II conference such as "nec", or NA with no tag).
 }
 \description{
@@ -27,12 +28,17 @@ kept apart, so a team that changes conference has one row per season.
 \details{
 The teams are those in the Division III data, which includes D3 teams'
 non-D3 opponents (Buffalo, Bucknell, NAIA schools). Their \code{conference}
-is NA, as it is for D3 independents: ncaa.com doesn't tag every
-opponent, so the data can't say which untagged teams are D3.
-\code{ncaa_conference_tag} is ncaa.com's own tag, to see why.
+is NA, as it is for D3 independents; \code{d3} says which teams are Division
+III. It comes from ncaa.com's conference tag where there is one (a D3
+conference or "diii-independent" is D3; a D-I or D-II conference is
+not), and otherwise from \code{inst/extdata/team_divisions.csv}, where each
+untagged team was checked by hand with its source (2025: 20 teams, one
+of them D3). A season whose untagged teams haven't been checked yet
+has NA there.
 }
 \examples{
 teams <- load_d3_teams()
 teams[teams$team == "Carnegie Mellon", ]
 load_d3_teams(conference = "CC")  # the Centennial's teams
+teams[!teams$d3, ]                 # the non-D3 opponents
 }

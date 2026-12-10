@@ -63,7 +63,7 @@ load_d3_conferences() |> head(5)
 ```
 
 `load_d3_teams()` also lists D3 teams' non-D3 opponents, with no
-conference.
+conference; its `d3` column marks which teams are Division III.
 
 The loaders and `build_season()` pick games with these names:
 
