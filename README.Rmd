@@ -7,7 +7,7 @@ output: github_document
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(comment = "#>", collapse = TRUE)
-options(width = 90, tibble.print_min = 5, dplyr.summarise.inform = FALSE)
+options(width = 110, tibble.print_min = 5, dplyr.summarise.inform = FALSE)
 ```
 
 # d3ballR
@@ -80,7 +80,16 @@ games <- load_d3_games(2025)
 nrow(games)
 
 load_d3_games(2025, teams = "Carnegie Mellon") |>
-  select(game_date, away, away_score, home, home_score, winner)
+  select(game_date, season_type, away, away_score, home, home_score, winner)
+```
+
+`season_type` is "regular" or "postseason": NCAA tournament games (they
+have a `bracket_round`, 1 for the first round to 6 for the Stagg Bowl) and
+any game after the regular season's last Saturday, such as bowl games
+(CMU's win over Misericordia). Counting by both:
+
+```{r season-type}
+count(games, season_type, bracket_round)
 ```
 
 ### The play-by-play

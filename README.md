@@ -97,21 +97,42 @@ nrow(games)
 #> [1] 1263
 
 load_d3_games(2025, teams = "Carnegie Mellon") |>
-  select(game_date, away, away_score, home, home_score, winner)
-#> # A tibble: 11 × 6
-#>    game_date  away                away_score home            home_score winner            
-#>    <chr>      <chr>                    <int> <chr>                <int> <chr>             
-#>  1 2025-09-06 Carnegie Mellon             20 UChicago                 0 Carnegie Mellon   
-#>  2 2025-09-13 Wis.-La Crosse              38 Carnegie Mellon         14 Wis.-La Crosse    
-#>  3 2025-09-20 Berry                        9 Carnegie Mellon         17 Carnegie Mellon   
-#>  4 2025-10-04 McDaniel                     7 Carnegie Mellon         56 Carnegie Mellon   
-#>  5 2025-10-11 Carnegie Mellon             27 Johns Hopkins           28 Johns Hopkins     
-#>  6 2025-10-18 Gettysburg                  20 Carnegie Mellon         44 Carnegie Mellon   
-#>  7 2025-10-25 Carnegie Mellon             23 Muhlenberg              27 Muhlenberg        
-#>  8 2025-11-01 Carnegie Mellon             70 Dickinson               29 Carnegie Mellon   
-#>  9 2025-11-08 Franklin & Marshall         31 Carnegie Mellon         24 Franklin & Marsha…
-#> 10 2025-11-15 Carnegie Mellon             20 Ursinus                 27 Ursinus           
-#> 11 2025-11-22 Misericordia                17 Carnegie Mellon         24 Carnegie Mellon
+  select(game_date, season_type, away, away_score, home, home_score, winner)
+#> # A tibble: 11 × 7
+#>    game_date  season_type away                away_score home            home_score winner             
+#>    <chr>      <chr>       <chr>                    <int> <chr>                <int> <chr>              
+#>  1 2025-09-06 regular     Carnegie Mellon             20 UChicago                 0 Carnegie Mellon    
+#>  2 2025-09-13 regular     Wis.-La Crosse              38 Carnegie Mellon         14 Wis.-La Crosse     
+#>  3 2025-09-20 regular     Berry                        9 Carnegie Mellon         17 Carnegie Mellon    
+#>  4 2025-10-04 regular     McDaniel                     7 Carnegie Mellon         56 Carnegie Mellon    
+#>  5 2025-10-11 regular     Carnegie Mellon             27 Johns Hopkins           28 Johns Hopkins      
+#>  6 2025-10-18 regular     Gettysburg                  20 Carnegie Mellon         44 Carnegie Mellon    
+#>  7 2025-10-25 regular     Carnegie Mellon             23 Muhlenberg              27 Muhlenberg         
+#>  8 2025-11-01 regular     Carnegie Mellon             70 Dickinson               29 Carnegie Mellon    
+#>  9 2025-11-08 regular     Franklin & Marshall         31 Carnegie Mellon         24 Franklin & Marshall
+#> 10 2025-11-15 regular     Carnegie Mellon             20 Ursinus                 27 Ursinus            
+#> 11 2025-11-22 postseason  Misericordia                17 Carnegie Mellon         24 Carnegie Mellon
+```
+
+`season_type` is "regular" or "postseason": NCAA tournament games (they
+have a `bracket_round`, 1 for the first round to 6 for the Stagg Bowl) and
+any game after the regular season's last Saturday, such as bowl games
+(CMU's win over Misericordia). Counting by both:
+
+
+``` r
+count(games, season_type, bracket_round)
+#> # A tibble: 8 × 3
+#>   season_type bracket_round     n
+#>   <chr>               <int> <int>
+#> 1 postseason              1     8
+#> 2 postseason              2    16
+#> 3 postseason              3     8
+#> 4 postseason              4     4
+#> 5 postseason              5     2
+#> 6 postseason              6     1
+#> 7 postseason             NA    10
+#> 8 regular                NA  1214
 ```
 
 ### The play-by-play
@@ -137,16 +158,16 @@ cmu |>
   filter(game_id == "6461734", drive_number == 7) |>
   select(down, distance, yards_to_goal, play_type, yards_gained, play_text)
 #> # A tibble: 8 × 6
-#>    down distance yards_to_goal play_type       yards_gained play_text                     
-#>   <int>    <int>         <int> <chr>                  <int> <chr>                         
-#> 1    NA       NA            NA kickoff                   NA Wayt,Kaleb kickoff 65 yards t…
-#> 2     1       10            72 penalty_no_play           NA PENALTY CMU False Start (Llen…
-#> 3     1       15            77 pass_incomplete            0 No Huddle-Shotgun McGinnis IV…
-#> 4     2       15            77 pass_complete             13 No Huddle-Shotgun McGinnis IV…
-#> 5     3        2            64 pass_complete              5 No Huddle-Shotgun McGinnis IV…
-#> 6     1       10            59 pass_complete             38 No Huddle-Shotgun McGinnis IV…
-#> 7     1       10            21 pass_complete             21 No Huddle-Shotgun McGinnis IV…
-#> 8    NA       NA            NA extra_point               NA Caputo,Justin kick attempt go…
+#>    down distance yards_to_goal play_type       yards_gained play_text                                         
+#>   <int>    <int>         <int> <chr>                  <int> <chr>                                             
+#> 1    NA       NA            NA kickoff                   NA Wayt,Kaleb kickoff 65 yards to the CMU00 McCullou…
+#> 2     1       10            72 penalty_no_play           NA PENALTY CMU False Start (Llenza,Zach) 5 yards fro…
+#> 3     1       15            77 pass_incomplete            0 No Huddle-Shotgun McGinnis IV,Joey pass incomplet…
+#> 4     2       15            77 pass_complete             13 No Huddle-Shotgun McGinnis IV,Joey pass complete …
+#> 5     3        2            64 pass_complete              5 No Huddle-Shotgun McGinnis IV,Joey pass complete …
+#> 6     1       10            59 pass_complete             38 No Huddle-Shotgun McGinnis IV,Joey pass complete …
+#> 7     1       10            21 pass_complete             21 No Huddle-Shotgun McGinnis IV,Joey pass complete …
+#> 8    NA       NA            NA extra_point               NA Caputo,Justin kick attempt good (H: Salters,Jacks…
 ```
 
 `play_text` (and `situation`) is ncaa.com's text, kept as printed, so every
