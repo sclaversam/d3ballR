@@ -19,3 +19,4 @@ analysis/*.html
 # Release files (uploaded to GitHub, not committed)
 release/
 inst/doc
+_site

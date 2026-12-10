@@ -1,0 +1,26 @@
+url: https://sclaversam.github.io/d3ballR/
+destination: _site
+template:
+  bootstrap: 5
+
+reference:
+- title: Look up names
+  desc: The team names and conference names or codes that `teams =` and `conference =` take.
+  contents:
+  - load_d3_teams
+  - load_d3_conferences
+- title: Load the data
+  desc: The released game list and play-by-play.
+  contents:
+  - load_d3_games
+  - load_d3_pbp
+- title: Build it yourself
+  desc: Scrape and build a season from ncaa.com.
+  contents:
+  - build_season
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - exploring-d3-football

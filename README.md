@@ -11,7 +11,7 @@ into tidy, cfbfastR-style tables.
 The college football data ecosystem stops at Division I: `cfbfastR` and the
 CollegeFootballData API cover only FBS and FCS. Division II and III are absent
 from every published dataset
-([coverage audit](docs/cfbfastr_d2_d3_coverage_audit.Rmd)). d3ballR fills that
+([coverage audit](https://github.com/sclaversam/d3ballR/blob/main/docs/cfbfastr_d2_d3_coverage_audit.Rmd)). d3ballR fills that
 gap for Division III.
 
 ## Status: the 2025 season
@@ -236,11 +236,14 @@ Only 2025 has been validated, so check other seasons' results:
 
 ## Vignettes
 
-- **[Getting started](vignettes/d3ballR.Rmd):** Carnegie Mellon's season
+Both are on the package website, **<https://sclaversam.github.io/d3ballR/>**, with their output and
+charts, along with every function's help page.
+
+- **[Getting started](https://sclaversam.github.io/d3ballR/articles/d3ballR.html):** Carnegie Mellon's season
   and the Centennial, using every function: finding names, results, plays,
   reading a play correctly, joining results to plays, and building a season
   yourself.
-- **[Exploring Division III football](vignettes/exploring-d3-football.Rmd):**
+- **[Exploring Division III football](https://sclaversam.github.io/d3ballR/articles/exploring-d3-football.html):**
   example analysis of 2025 with charts: run/pass mix, fourth downs, drive
   outcomes by field position, halftime leads, margins of victory and
   penalties.
@@ -256,7 +259,7 @@ vignette("exploring-d3-football")
 ```
 
 To step through examples line by line, open
-[examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio or VS Code.
+[examples/try_d3ballR.R](https://github.com/sclaversam/d3ballR/blob/main/examples/try_d3ballR.R) in RStudio or VS Code.
 
 ## What's in each row
 
@@ -275,19 +278,19 @@ To step through examples line by line, open
 | Source text | `situation`, `play_text`, `penalty_play_text`: ncaa.com's text, as printed |
 
 Every column, and the game list's, team list's and conference list's, is
-defined in **[docs/schema.md](docs/schema.md)**.
+defined in **[docs/schema.md](https://github.com/sclaversam/d3ballR/blob/main/docs/schema.md)**.
 
 ## For contributors
 
 How the data is built and checked:
 
-- **[docs/pipeline.md](docs/pipeline.md):** the pipeline's stages, how to
+- **[docs/pipeline.md](https://github.com/sclaversam/d3ballR/blob/main/docs/pipeline.md):** the pipeline's stages, how to
   run it, what's checked, known issues, and the roadmap.
-- **[docs/functions.md](docs/functions.md):** every function (the 5 for
+- **[docs/functions.md](https://github.com/sclaversam/d3ballR/blob/main/docs/functions.md):** every function (the 5 for
   users, and the internal ones by pipeline stage), with its inputs and
   output.
-- **[docs/CHANGELOG.md](docs/CHANGELOG.md)** and
-  **[docs/walkthrough.md](docs/walkthrough.md):** every change to the
+- **[docs/CHANGELOG.md](https://github.com/sclaversam/d3ballR/blob/main/docs/CHANGELOG.md)** and
+  **[docs/walkthrough.md](https://github.com/sclaversam/d3ballR/blob/main/docs/walkthrough.md):** every change to the
   output, the decisions behind it, and worked examples.
 
 ```

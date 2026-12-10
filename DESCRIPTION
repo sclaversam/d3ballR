@@ -1,6 +1,6 @@
 Package: d3ballR
 Title: Division III College Football Play-by-Play Scraper
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Sam", "Sclaver", email = "sclaversam@gmail.com", role = c("aut", "cre"))
 Description: Builds NCAA Division III college football play-by-play into
@@ -30,3 +30,5 @@ Suggests:
     withr
 Config/testthat/edition: 3
 VignetteBuilder: knitr
+URL: https://sclaversam.github.io/d3ballR/, https://github.com/sclaversam/d3ballR
+BugReports: https://github.com/sclaversam/d3ballR/issues

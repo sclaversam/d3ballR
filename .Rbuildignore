@@ -10,3 +10,7 @@
 ^release$
 ^examples$
 ^README\.Rmd$
+^_pkgdown\.yml$
+^pkgdown$
+^\.github$
+^_site$
