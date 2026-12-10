@@ -1,0 +1,10 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  d3ballR: d3ballR.html
+  exploring-d3-football: exploring-d3-football.html
+last_built: 2026-12-10T06:55Z
+urls:
+  reference: https://sclaversam.github.io/d3ballR/reference
+  article: https://sclaversam.github.io/d3ballR/articles
