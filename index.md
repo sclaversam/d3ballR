@@ -1,7 +1,7 @@
 # d3ballR
 
 Play-by-play data for **NCAA Division III football**, read from ncaa.com
-into tidy, cfbfastR-style tables.
+into tidy tables.
 
 The college football data ecosystem stops at Division I: `cfbfastR` and
 the CollegeFootballData API cover only FBS and FCS. Division II and III
