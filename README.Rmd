@@ -158,7 +158,11 @@ Only 2025 has been validated, so check other seasons' results:
 For a full walkthrough, see the **Getting started** vignette
 ([source](vignettes/d3ballR.Rmd)). To read it in R, install with
 `remotes::install_github("sclaversam/d3ballR", build_vignettes = TRUE)`,
-then run `vignette("d3ballR")`. To step through examples yourself, open
+then run `vignette("d3ballR")`. The **Exploring Division III football**
+vignette ([source](vignettes/exploring-d3-football.Rmd),
+`vignette("exploring-d3-football")`) is example analysis: run/pass mix,
+fourth downs, drive outcomes by field position, halftime leads, margins of
+victory and penalties. To step through examples yourself, open
 [examples/try_d3ballR.R](examples/try_d3ballR.R) in RStudio or VS Code.
 
 ### Picking games
@@ -199,7 +203,7 @@ pbp/{season}/      built play-by-play, one CSV per game
 checks/{season}/   validation reports for that season
 data-raw/          ncaa.com game lists and conference tables, known exceptions, saved stats.ncaa.org pages (response cache: gitignored)
 examples/          try_d3ballR.R, a script to step through
-vignettes/         d3ballR.Rmd, the Getting started vignette
+vignettes/         d3ballR.Rmd (Getting started) and exploring-d3-football.Rmd (example analysis)
 docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrough.md, coverage audit
 ```
 
@@ -209,6 +213,8 @@ docs/              schema.md, functions.md, pipeline.md, CHANGELOG.md, walkthrou
   Carnegie Mellon's season and the Centennial, using every function: names,
   results, plays, reading a play, joining results to plays, and building a
   season yourself.
+- **[Exploring Division III football](vignettes/exploring-d3-football.Rmd):**
+  example analysis of the 2025 season, with charts.
 - **[docs/schema.md](docs/schema.md):** every column, and the conventions for
   reading them.
 - **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run

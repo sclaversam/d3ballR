@@ -37,7 +37,8 @@ filter or `season`, not a new pipeline.
   headers. After adding, removing or re-documenting a function, rerun
   `Rscript scripts/functions_md.R` (`test-functions-md.R` fails otherwise).
 - `vignettes/d3ballR.Rmd`: the Getting started vignette (CMU and the
-  Centennial, every user function). Its code runs at build time
+  Centennial, every user function); `vignettes/exploring-d3-football.Rmd`:
+  the EDA vignette (ggplot2, in Suggests). Its code runs at build time
   (`devtools::build_rmd("vignettes/d3ballR.Rmd")`, `devtools::check()`);
   pandoc comes from RStudio: set `RSTUDIO_PANDOC` to
   `/Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/aarch64`
