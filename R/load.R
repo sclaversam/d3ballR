@@ -17,7 +17,7 @@
 #'   value can be checked against its source.
 #'
 #' @param seasons Season years (the fall the season starts in). Released so
-#'   far: 2025.
+#'   far: 2025. Default: the latest released season.
 #' @param teams Team names to keep games of, as ncaa.com spells them
 #'   ("Carnegie Mellon", "Trinity (TX)"; see [load_d3_games()]), or NULL.
 #' @param conference Conferences to keep games of, by name or code
@@ -37,7 +37,7 @@
 #' cc[cc$conference_game, ]  # Centennial conference games only
 #' }
 #' @export
-load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh = FALSE) {
+load_d3_pbp <- function(seasons = latest_season(), teams = NULL, conference = NULL, refresh = FALSE) {
   pbp <- tibble::as_tibble(dplyr::bind_rows(lapply(seasons, function(s) readRDS(release_file(paste0("pbp_", s, ".rds"), s, refresh)))))
   pbp[keep_games(pbp, teams, conference), , drop = FALSE]
 }
@@ -52,7 +52,7 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh
 #' plays don't add up to. Released seasons ship with the package; a season built
 #' with [build_season()] is read from where that saved it.
 #'
-#' @param seasons Season years.
+#' @param seasons Season years. Default: the latest released season.
 #' @param teams,conference Keep only the games of these teams or of these
 #'   conferences' teams, as in [load_d3_pbp()]; NULL for every game.
 #' @return A tibble: `game_id` (ncaa.com's contest id), `season`,
@@ -72,7 +72,7 @@ load_d3_pbp <- function(seasons = 2025, teams = NULL, conference = NULL, refresh
 #' cc <- load_d3_games(2025, conference = "CC")  # every Centennial team's games
 #' cc[cc$conference_game, ]  # just the Centennial conference games
 #' @export
-load_d3_games <- function(seasons = 2025, teams = NULL, conference = NULL) {
+load_d3_games <- function(seasons = latest_season(), teams = NULL, conference = NULL) {
   g <- dplyr::bind_rows(lapply(seasons, function(s) {
     g <- utils::read.csv(game_list_file(s, "games"), colClasses = c(game_id = "character"), na.strings = "")
     conf <- utils::read.csv(game_list_file(s, "conferences"), na.strings = "")
@@ -148,6 +148,80 @@ match_conferences <- function(conference) {
          ". Use a name or code from: ", paste(sort(tab$conference_code), collapse = ", "), ".", call. = FALSE)
   }
   unique(tab$conference[hit])
+}
+
+#' Look up team names and conferences
+#'
+#' One row per team per season: every team in that season's game list,
+#' with its conference. Use it to find the exact spelling `teams =` needs
+#' ("Trinity (TX)", "Chris. Newport") or a team's conference. Seasons are
+#' kept apart, so a team that changes conference has one row per season.
+#'
+#' The teams are those in the Division III data, which includes D3 teams'
+#' non-D3 opponents (Buffalo, Bucknell, NAIA schools). Their `conference`
+#' is NA, as it is for D3 independents: ncaa.com doesn't tag every
+#' opponent, so the data can't say which untagged teams are D3.
+#' `ncaa_conference_tag` is ncaa.com's own tag, to see why.
+#'
+#' @param seasons Season years. Default: the latest released season.
+#' @param conference Keep only these conferences' teams, by name or code
+#'   ("Centennial Conference" or "CC"), or NULL for every team.
+#' @return A tibble: `season`, `team` (ncaa.com's short name, as `teams =`
+#'   takes it), `conference`, `conference_code` (NA with no D3 conference),
+#'   `ncaa_conference_tag` (ncaa.com's tag: "centennial", "diii-independent",
+#'   a D-I or D-II conference such as "nec", or NA with no tag).
+#' @examples
+#' teams <- load_d3_teams()
+#' teams[teams$team == "Carnegie Mellon", ]
+#' load_d3_teams(conference = "CC")  # the Centennial's teams
+#' @export
+load_d3_teams <- function(seasons = latest_season(), conference = NULL) {
+  out <- dplyr::bind_rows(lapply(seasons, function(s) {
+    t <- utils::read.csv(game_list_file(s, "conferences"), na.strings = "")
+    t$season <- as.integer(t$season)
+    t$ncaa_conference_tag <- t$ncaa_conference
+    t <- t[order(is.na(t$conference_code), t$conference_code, t$team), ]
+    tibble::as_tibble(t[, c("season", "team", "conference", "conference_code", "ncaa_conference_tag")])
+  }))
+  if (!is.null(conference)) out <- out[out$conference %in% match_conferences(conference), , drop = FALSE]
+  out
+}
+
+#' List the conferences
+#'
+#' One row per Division III conference per season, with its number of
+#' teams: the names and codes `conference =` takes in [load_d3_pbp()],
+#' [load_d3_games()], [load_d3_teams()] and [build_season()]. Teams with no
+#' D3 conference (independents, non-D3 opponents) aren't counted.
+#'
+#' @param seasons Season years. Default: the latest released season.
+#' @return A tibble: `season`, `conference`, `conference_code`, `n_teams`.
+#' @examples
+#' load_d3_conferences()
+#' @export
+load_d3_conferences <- function(seasons = latest_season()) {
+  t <- load_d3_teams(seasons)
+  t <- t[!is.na(t$conference), ]
+  out <- unique(t[, c("season", "conference", "conference_code")])
+  out$n_teams <- vapply(seq_len(nrow(out)), function(i) {
+    sum(t$season == out$season[i] & t$conference == out$conference[i])
+  }, integer(1))
+  out[order(out$season, out$conference), , drop = FALSE]
+}
+
+#' The latest released season
+#'
+#' The newest season whose game list ships with the package
+#' (`inst/extdata/games/{season}_games.csv`), so the loaders' default
+#' follows the data: releasing a new season changes it without editing
+#' code.
+#'
+#' @return Integer season year.
+#' @keywords internal
+latest_season <- function() {
+  files <- list.files(system.file("extdata", "games", package = "d3ballR"), pattern = "^[0-9]{4}_games\\.csv$")
+  if (!length(files)) stop("No released seasons found in the package.", call. = FALSE)
+  max(as.integer(substr(files, 1, 4)))
 }
 
 #' Where a season's game list or conference table is

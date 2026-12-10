@@ -37,15 +37,51 @@ remotes::install_github("sclaversam/d3ballR")
 
 ## Quick start
 
-Three functions: `load_d3_games()` and `load_d3_pbp()` read the released
-data, and `build_season()` scrapes and builds it yourself. The output below
-each example is what it prints.
+Five functions: `load_d3_teams()` and `load_d3_conferences()` look up
+names, `load_d3_games()` and `load_d3_pbp()` read the released data, and
+`build_season()` scrapes and builds it yourself. The output below each
+example is what it prints.
 
 
 ``` r
 library(d3ballR)
 library(dplyr)
 ```
+
+### Looking up names
+
+`teams =` and `conference =` need ncaa.com's spellings. `load_d3_teams()`
+lists every team with its conference, and `load_d3_conferences()` the
+conference names and codes:
+
+
+``` r
+load_d3_teams(conference = "CC")
+#> # A tibble: 8 × 5
+#>   season team                conference            conference_code ncaa_conference_tag
+#>    <int> <chr>               <chr>                 <chr>           <chr>              
+#> 1   2025 Carnegie Mellon     Centennial Conference CC              centennial         
+#> 2   2025 Dickinson           Centennial Conference CC              centennial         
+#> 3   2025 Franklin & Marshall Centennial Conference CC              centennial         
+#> 4   2025 Gettysburg          Centennial Conference CC              centennial         
+#> 5   2025 Johns Hopkins       Centennial Conference CC              centennial         
+#> 6   2025 McDaniel            Centennial Conference CC              centennial         
+#> 7   2025 Muhlenberg          Centennial Conference CC              centennial         
+#> 8   2025 Ursinus             Centennial Conference CC              centennial
+
+load_d3_conferences() |> head(5)
+#> # A tibble: 5 × 4
+#>   season conference                                   conference_code n_teams
+#>    <int> <chr>                                        <chr>             <int>
+#> 1   2025 American Rivers Conference                   ARC                   8
+#> 2   2025 American Southwest Conference                ASC                   5
+#> 3   2025 Centennial Conference                        CC                    8
+#> 4   2025 College Conference of Illinois and Wisconsin CCIW                  9
+#> 5   2025 Conference of New England                    CNE                   8
+```
+
+`load_d3_teams()` also lists D3 teams' non-D3 opponents, with no
+conference.
 
 ### The game list
 
@@ -178,12 +214,13 @@ or VS Code.
 
 ### Picking games
 
-All three functions take `teams` and `conference`:
+`load_d3_pbp()`, `load_d3_games()` and `build_season()` take `teams` and
+`conference` (`load_d3_teams()` takes `conference`):
 
 - **`teams`:** ncaa.com's short names ("Carnegie Mellon", "Trinity (TX)").
-  Look them up in `load_d3_games()`.
+  Look them up with `load_d3_teams()`.
 - **`conference`:** a name or code ("Centennial Conference" or "CC"; all
-  codes in `inst/extdata/conference_names.csv`). It keeps every game a
+  of them in `load_d3_conferences()`). It keeps every game a
   conference's teams played, non-conference and playoff games included.
 - **Both:** games matching either are kept. A misspelled name gets a
   suggestion.
@@ -224,7 +261,7 @@ docs/              getting_started.md, schema.md, functions.md, pipeline.md, CHA
   reading them.
 - **[docs/pipeline.md](docs/pipeline.md):** how the pipeline works, how to run
   it, what's checked, known issues, and the roadmap.
-- **[docs/functions.md](docs/functions.md):** every function (the 3 for
+- **[docs/functions.md](docs/functions.md):** every function (the 5 for
   users, and the internal ones by pipeline stage), with its inputs and
   output.
 - **[docs/CHANGELOG.md](docs/CHANGELOG.md):** how it got here, and the

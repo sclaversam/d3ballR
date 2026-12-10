@@ -25,6 +25,49 @@ library(d3ballR)
 library(dplyr)  # used below for summaries; d3ballR doesn't need it attached
 ```
 
+## Looking up names
+
+`teams =` and `conference =` take ncaa.com's spellings. `load_d3_teams()`
+lists every team in the data with its conference, one row per team per
+season:
+
+
+``` r
+teams <- load_d3_teams(2025)
+nrow(teams)
+#> [1] 280
+teams |> filter(team %in% c("Carnegie Mellon", "Trinity (TX)", "Keystone", "Buffalo"))
+#> # A tibble: 4 × 5
+#>   season team            conference                    conference_code ncaa_conference_tag
+#>    <int> <chr>           <chr>                         <chr>           <chr>              
+#> 1   2025 Carnegie Mellon Centennial Conference         CC              centennial         
+#> 2   2025 Trinity (TX)    Southern Athletic Association SAA             saa                
+#> 3   2025 Buffalo         <NA>                          <NA>            mac                
+#> 4   2025 Keystone        <NA>                          <NA>            diii-independent
+```
+
+The data includes D3 teams' non-D3 opponents (Buffalo, a D-I team, plays
+in the MAC). Their `conference` is NA, as it is for D3 independents such as
+Keystone; `ncaa_conference_tag` is ncaa.com's own tag.
+
+`load_d3_conferences()` lists the conference names and codes
+`conference =` takes, with each one's number of teams:
+
+
+``` r
+load_d3_conferences(2025)
+#> # A tibble: 29 × 4
+#>   season conference                                   conference_code n_teams
+#>    <int> <chr>                                        <chr>             <int>
+#> 1   2025 American Rivers Conference                   ARC                   8
+#> 2   2025 American Southwest Conference                ASC                   5
+#> 3   2025 Centennial Conference                        CC                    8
+#> 4   2025 College Conference of Illinois and Wisconsin CCIW                  9
+#> 5   2025 Conference of New England                    CNE                   8
+#> 6   2025 Empire 8                                     E8                    8
+#> # ℹ 23 more rows
+```
+
 ## The game list
 
 `load_d3_games()` is one row per game, with each game's final score and

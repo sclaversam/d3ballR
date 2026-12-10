@@ -21,6 +21,7 @@ build after the last change (2026-11-28). The short history is in
 
 **Contents**
 
+- [Looking up names: `load_d3_teams()` and `load_d3_conferences()`](#looking-up-names-load_d3_teams-and-load_d3_conferences)
 - [Game results: `winner`, and every final score](#game-results-winner-and-every-final-score)
 0. [A `conference` argument in the three user functions](#0-a-conference-argument-in-the-three-user-functions)
 1. [Kickoffs decided by where the ball landed](#1-kickoffs-decided-by-where-the-ball-landed)
@@ -43,6 +44,46 @@ build after the last change (2026-11-28). The short history is in
 11. [Still open](#11-still-open)
 
 ---
+
+## Looking up names: `load_d3_teams()` and `load_d3_conferences()`
+
+**Plain explanation.** `teams =` and `conference =` need ncaa.com's exact
+spellings. Before, the only ways to find them were scrolling the game list
+or reading an error message. Two new user functions list them.
+
+**Teams.** One row per team per season. CMU, a D3 independent, and a
+non-D3 opponent:
+
+| season | team | conference | conference_code | ncaa_conference_tag |
+|---|---|---|---|---|
+| 2025 | Carnegie Mellon | Centennial Conference | CC | centennial |
+| 2025 | Keystone | NA | NA | diii-independent |
+| 2025 | Buffalo | NA | NA | mac |
+| 2025 | Anna Maria | NA | NA | NA |
+
+Every team in the game list is included (280), because each one is a
+valid `teams =` value: Buffalo played a D3 team, so its game and plays are
+in the data. 41 teams have no D3 conference. ncaa.com's tag shows why for
+21 of them (a D-I or D-II conference, or "diii-independent"); the other 20
+have no tag, mostly NAIA opponents, but Anna Maria (10 games, all against
+D3 teams) looks like a D3 independent. Since the source can't settle it,
+there is no D3 flag.
+
+**Conferences.** One row per D3 conference per season, with its team
+count; these are exactly the values `conference =` takes:
+
+| season | conference | conference_code | n_teams |
+|---|---|---|---|
+| 2025 | American Rivers Conference | ARC | 8 |
+| 2025 | Centennial Conference | CC | 8 |
+| 2025 | WIAC | WIAC | 8 |
+
+2025: 29 conferences, 239 teams.
+
+**More seasons.** Both functions take `seasons` and keep them apart: a
+team that changes conference has one row per season. All four loaders now
+default to the latest released season (`latest_season()`), so releasing
+2026 changes the default without editing code.
 
 ## Game results: `winner`, and every final score
 

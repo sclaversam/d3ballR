@@ -329,11 +329,21 @@ read), 44 reconcile (`6529896` was a source gap, fixed later from stats.ncaa.org
    Conferences come from ncaa.com's scoreboards for every team. Expect new
    StatCrew formats to surface. The score-reconciliation test and the
    `first_downs.md` series check are the main guards.
-4. **Package release** (2026-11-27): users get three functions,
-   `load_d3_pbp()` (the released data), `load_d3_games()` (the game list)
-   and `build_season()` (scrape it yourself); everything else is internal.
+4. **Package release** (2026-11-27): users get `load_d3_pbp()` (the
+   released data), `load_d3_games()` (the game list) and `build_season()`
+   (scrape it yourself); `load_d3_teams()` and `load_d3_conferences()`
+   (name lookups) were added 2026-12-09. Everything else is internal.
 5. **Other seasons:** check that ncaa.com has the season's scoreboards and
-   play-by-play, then `build_season(season)`.
+   play-by-play, then `build_season(season)` and
+   `scripts/release_season.R`. The loaders' default season follows the
+   newest game list shipped in `inst/extdata/games/` (`latest_season()`),
+   so no code changes. Two limits to keep in mind across seasons:
+   - **Teams are matched by ncaa.com's short name.** A team ncaa.com
+     renames shows up as two teams.
+   - **`inst/extdata/conference_names.csv` has no season column.** It maps
+     each ncaa.com tag to one name and code for every season; a conference
+     that renames itself or changes its tag would need a season column
+     there.
 
 Not planned: EPA / win probability models and player names. Drive-level
 summaries beyond `drive_number` and `drive_result` aren't planned either.

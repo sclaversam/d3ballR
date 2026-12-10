@@ -5,6 +5,29 @@ for reading it. Newest first. Current definitions are in
 [`schema.md`](schema.md); how to run and check the pipeline is in
 [`pipeline.md`](pipeline.md).
 
+## Two lookup functions: `load_d3_teams()` and `load_d3_conferences()`
+
+Decided by Sam (2026-12-09). Two new user functions, for the spellings
+`teams =` and `conference =` take; nothing in the play-by-play or the game
+list changes.
+
+- **`load_d3_teams(seasons, conference)`:** one row per team per season,
+  every team in the game list (2025: 280), with `conference`,
+  `conference_code` and `ncaa_conference_tag` (ncaa.com's raw tag).
+  Non-D3 opponents are included (Sam's question, answered: they are valid
+  `teams =` values). Their conference is NA, as for D3 independents.
+  There's no D3 flag: 20 teams have no tag at all, so the data can't say
+  which of them are D3.
+- **`load_d3_conferences(seasons)`:** one row per D3 conference per season
+  with `n_teams` (2025: 29 conferences, 239 teams).
+- **Defaults follow the data:** the four loaders default to
+  `latest_season()`, the newest game list shipped in
+  `inst/extdata/games/`, so releasing a new season changes the default
+  without code changes.
+
+Name kept as `load_d3_teams()` (not `load_d3_team_info()`) to match the
+other loaders; "d3" names the dataset, as in `load_d3_games()`.
+
 ## Game list: a `winner` column, and every final score
 
 Decided by Sam (2026-12-09). Two changes to `load_d3_games()`; the

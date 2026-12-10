@@ -4,10 +4,10 @@
 \alias{load_d3_games}
 \title{Load a season's Division III game list}
 \usage{
-load_d3_games(seasons = 2025, teams = NULL, conference = NULL)
+load_d3_games(seasons = latest_season(), teams = NULL, conference = NULL)
 }
 \arguments{
-\item{seasons}{Season years.}
+\item{seasons}{Season years. Default: the latest released season.}
 
 \item{teams, conference}{Keep only the games of these teams or of these
 conferences' teams, as in \code{\link[=load_d3_pbp]{load_d3_pbp()}}; NULL for every game.}

@@ -4,11 +4,16 @@
 \alias{load_d3_pbp}
 \title{Load pre-built Division III play-by-play}
 \usage{
-load_d3_pbp(seasons = 2025, teams = NULL, conference = NULL, refresh = FALSE)
+load_d3_pbp(
+  seasons = latest_season(),
+  teams = NULL,
+  conference = NULL,
+  refresh = FALSE
+)
 }
 \arguments{
 \item{seasons}{Season years (the fall the season starts in). Released so
-far: 2025.}
+far: 2025. Default: the latest released season.}
 
 \item{teams}{Team names to keep games of, as ncaa.com spells them
 ("Carnegie Mellon", "Trinity (TX)"; see \code{\link[=load_d3_games]{load_d3_games()}}), or NULL.}

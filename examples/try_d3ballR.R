@@ -14,7 +14,11 @@ remotes::install_github("sclaversam/d3ballR")
 library(d3ballR)
 library(dplyr)
 
-# ---- 2. The game list --------------------------------------------------------
+# ---- 2. Look up names --------------------------------------------------------
+load_d3_teams(conference = "CC")  # the Centennial's 8 teams, spelled as teams = takes them
+load_d3_conferences()             # every conference name and code conference = takes
+
+# ---- 3. The game list --------------------------------------------------------
 games <- load_d3_games(2025)
 nrow(games)                       # 1263
 View(games)                       # opens a table you can sort and search
@@ -26,7 +30,7 @@ cc <- load_d3_games(2025, conference = "CC")
 nrow(cc)                          # 60: every game a Centennial team played
 cc[cc$conference_game, ]          # 28: just the Centennial conference games
 
-# ---- 3. The play-by-play -----------------------------------------------------
+# ---- 4. The play-by-play -----------------------------------------------------
 pbp <- load_d3_pbp(2025)          # first time: "Downloading pbp_2025.rds ..."
 dim(pbp)                          # 206670 plays, 68 columns
 
@@ -43,7 +47,7 @@ cmu |>
          play_type, yards_gained, play_text) |>
   View()
 
-# ---- 4. Try your own questions -----------------------------------------------
+# ---- 5. Try your own questions -----------------------------------------------
 # CMU's longest plays of the season
 cmu |>
   filter(pos_team == "Carnegie Mellon", scrimmage_play, !penalty_no_play) |>

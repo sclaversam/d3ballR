@@ -118,3 +118,38 @@ test_that("fill_game_list_scores() fills only missing scores, only from stats.nc
   expect_equal(out$home_score, c(21L, 10L, NA))  # game 2 keeps the scoreboard's score
   expect_equal(out$away_score, c(14L, 7L, NA))   # game 3 isn't from a page: left NA
 })
+
+test_that("latest_season() is the newest season shipped, and the loaders default to it", {
+  expect_equal(latest_season(), 2025L)
+  expect_equal(formals(load_d3_games)$seasons, quote(latest_season()))
+  expect_equal(formals(load_d3_teams)$seasons, quote(latest_season()))
+})
+
+test_that("load_d3_teams(): every team in the game list, once per season, with its conference", {
+  t <- load_d3_teams(2025)
+  g <- load_d3_games(2025)
+  expect_named(t, c("season", "team", "conference", "conference_code", "ncaa_conference_tag"))
+  expect_setequal(t$team, unique(c(g$home, g$away)))
+  expect_false(anyDuplicated(paste(t$season, t$team)) > 0)
+  cmu <- t[t$team == "Carnegie Mellon", ]
+  expect_equal(c(cmu$conference, cmu$conference_code), c("Centennial Conference", "CC"))
+  # non-D3 opponents are in, with no conference and ncaa.com's tag kept
+  buffalo <- t[t$team == "Buffalo", ]
+  expect_true(is.na(buffalo$conference))
+  expect_equal(buffalo$ncaa_conference_tag, "mac")
+  cc <- load_d3_teams(2025, conference = "CC")
+  expect_equal(nrow(cc), 8L)
+  expect_true(all(cc$conference_code == "CC"))
+  expect_error(load_d3_teams(2025, conference = "Centenial"), "did you mean")
+})
+
+test_that("load_d3_conferences(): each D3 conference once, with its team count", {
+  k <- load_d3_conferences(2025)
+  t <- load_d3_teams(2025)
+  expect_named(k, c("season", "conference", "conference_code", "n_teams"))
+  expect_false(anyNA(k$conference))
+  expect_equal(sum(k$n_teams), sum(!is.na(t$conference)))
+  expect_equal(k$n_teams[k$conference_code == "CC"], 8L)
+  # every code it lists works as conference =
+  expect_silent(match_conferences(k$conference_code))
+})

@@ -134,7 +134,7 @@ entry <- function(name, user = FALSE) {
   c(out, "")
 }
 
-exported <- c("load_d3_pbp", "load_d3_games", "build_season")
+exported <- c("load_d3_pbp", "load_d3_games", "load_d3_teams", "load_d3_conferences", "build_season")
 exported_ns <- sub("^export\\((.*)\\)$", "\\1", grep("^export\\(", readLines("NAMESPACE"), value = TRUE))
 exported <- c(intersect(exported, exported_ns), setdiff(exported_ns, exported))  # usage order, then any new export
 files <- basename(list.files("R", full.names = TRUE))
@@ -156,7 +156,7 @@ md <- c(
   "",
   "## User functions",
   "",
-  "These three are exported; everything else is internal.",
+  sprintf("These %d are exported; everything else is internal.", length(exported)),
   "",
   unlist(lapply(exported, entry, user = TRUE)),
   overview
